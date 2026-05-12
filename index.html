@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Logistics Management · BI Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  /* ================== Base ================== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 13px; color: #1f2937; background: #f7f8fa; line-height: 1.45;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  :root {
+    --bg: #f7f8fa;
+    --panel: #ffffff;
+    --border: #e6e8ec;
+    --border-2: #eef0f3;
+    --text: #1f2937;
+    --text-muted: #6b7280;
+    --text-dim: #9aa3b1;
+
+    --blue: #20a7c9;        /* Superset teal-blue */
+    --blue-2: #1985a1;
+    --blue-soft: #e6f5f8;
+    --indigo: #3b82f6;
+
+    --ok: #16a34a;
+    --ok-bg: #e8f6ec;
+    --warn: #d97706;
+    --warn-bg: #fdf2e3;
+    --bad: #dc2626;
+    --bad-bg: #fdecea;
+    --neutral: #475569;
+    --neutral-bg: #eef2f7;
+
+    --shadow: 0 1px 2px rgba(17,24,39,0.04), 0 1px 0 rgba(17,24,39,0.02);
+  }
+
+  /* ================== Header ================== */
+  .topbar {
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 10px 24px; display: flex; align-items: center; gap: 14px;
+    position: sticky; top: 0; z-index: 30;
+  }
+  .topbar .title {
+    font-size: 17px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .topbar .star {
+    color: var(--text-dim); font-size: 16px; cursor: pointer;
+  }
+  .topbar .star:hover { color: #facc15; }
+  .topbar .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .topbar .meta { color: var(--text-muted); font-size: 12px; }
+  .btn {
+    padding: 6px 12px; border-radius: 4px; border: 1px solid var(--border);
+    background: #fff; font-size: 12px; color: var(--text);
+  }
+  .btn:hover { background: #f4f6f8; }
+  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn.primary:hover { background: var(--blue-2); border-color: var(--blue-2); }
+  .live-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--text-muted); font-size: 12px;
+  }
+  .live-badge .dot-l {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--ok);
+    box-shadow: 0 0 0 2px rgba(22,163,74,0.16);
+  }
+
+  /* ================== Tabs ================== */
+  .primary-tabs {
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; gap: 4px; overflow-x: auto;
+    position: sticky; top: 51px; z-index: 25;
+  }
+  .primary-tabs .tab {
+    padding: 12px 16px; font-size: 14px; color: var(--text-muted);
+    border: none; background: transparent;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap; font-weight: 500;
+  }
+  .primary-tabs .tab:hover { color: var(--text); }
+  .primary-tabs .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+
+  .secondary-tabs {
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 0 24px; display: flex; gap: 0; overflow-x: auto;
+    position: sticky; top: 95px; z-index: 22;
+  }
+  .secondary-tabs .tab {
+    padding: 10px 14px; font-size: 13px; color: var(--text-muted);
+    border: none; background: transparent;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+  .secondary-tabs .tab:hover { color: var(--text); background: #fafbfc; }
+  .secondary-tabs .tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+
+  .tertiary-tabs {
+    background: #fafbfc; border-bottom: 1px solid var(--border);
+    padding: 6px 24px; display: flex; gap: 6px; overflow-x: auto;
+    position: sticky; top: 130px; z-index: 20;
+  }
+  .tertiary-tabs.hidden { display: none; }
+  .tertiary-tabs .tab {
+    padding: 5px 12px; font-size: 12px; color: var(--text-muted);
+    border: 1px solid var(--border); background: #fff;
+    border-radius: 14px; white-space: nowrap;
+  }
+  .tertiary-tabs .tab:hover { background: #f0f3f7; }
+  .tertiary-tabs .tab.active { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); font-weight: 600; }
+
+  /* ================== Filter bar ================== */
+  .filter-bar {
+    background: #fff; border-bottom: 1px solid var(--border);
+    padding: 10px 24px; display: flex; gap: 8px; align-items: center;
+    flex-wrap: wrap;
+  }
+  .filter {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border: 1px solid var(--border); border-radius: 4px;
+    font-size: 12px; color: var(--text); background: #fff;
+  }
+  .filter:hover { border-color: #c9ccd1; }
+  .filter .lbl { color: var(--text-muted); }
+  .filter .val { font-weight: 500; }
+  .filter .caret { color: var(--text-dim); margin-left: 4px; font-size: 10px; }
+  .filter-bar .clear {
+    margin-left: auto; color: var(--blue); font-size: 12px;
+    background: none; border: none;
+  }
+
+  /* ================== Content ================== */
+  .content { padding: 18px 24px 60px 24px; }
+
+  .page-head { margin-bottom: 14px; }
+  .page-head h2 { font-size: 18px; font-weight: 700; }
+  .page-head .desc { color: var(--text-muted); font-size: 12px; margin-top: 4px; }
+
+  .section { margin-bottom: 22px; }
+  .section-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--text-muted); font-weight: 600; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .info { font-size: 11px; color: var(--text-dim); font-weight: 500; text-transform: none; letter-spacing: 0; }
+
+  /* Cards */
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 6px; padding: 14px 16px; box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-title .meta { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+  .grid { display: grid; gap: 12px; }
+  .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  .grid-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid-5 { grid-template-columns: repeat(5, 1fr); }
+  .grid-6 { grid-template-columns: repeat(6, 1fr); }
+
+  /* KPI cards */
+  .kpi {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 14px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kpi .label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+  .kpi .value { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; color: var(--text); }
+  .kpi .value .unit { font-size: 11px; color: var(--text-muted); font-weight: 500; margin-left: 4px; }
+  .kpi .indicators { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+  .ind {
+    font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 3px;
+    background: var(--neutral-bg); color: var(--neutral);
+  }
+  .ind .lbl { color: var(--text-dim); font-weight: 500; }
+  .ind.up { background: var(--ok-bg); color: var(--ok); }
+  .ind.down { background: var(--bad-bg); color: var(--bad); }
+  .ind.warn { background: var(--warn-bg); color: var(--warn); }
+  .ind.neutral { background: var(--blue-soft); color: var(--blue-2); }
+
+  /* Chart container */
+  .chart-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px 16px; box-shadow: var(--shadow); min-height: 0;
+  }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.h-200 { height: 200px; }
+  .chart-wrap.h-280 { height: 280px; }
+  .chart-wrap.h-320 { height: 320px; }
+
+  /* Tables */
+  .table-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    box-shadow: var(--shadow); overflow: hidden;
+  }
+  .table-head {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .table-head .title { font-size: 13px; font-weight: 600; }
+  .table-head .actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .search {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 8px; background: #fff;
+  }
+  .search input {
+    border: none; outline: none; font-size: 12px; width: 160px;
+    background: transparent; font-family: inherit; color: var(--text);
+  }
+  .search .icon { color: var(--text-dim); font-size: 12px; }
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    text-align: left; font-weight: 600; color: var(--text-muted);
+    padding: 9px 12px; border-bottom: 1px solid var(--border);
+    text-transform: uppercase; font-size: 10px; letter-spacing: 0.4px;
+    background: #fafbfc; white-space: nowrap; cursor: pointer; user-select: none;
+  }
+  thead th:hover { background: #f0f3f7; color: var(--text); }
+  thead th .sort { color: var(--text-dim); margin-left: 4px; font-size: 10px; }
+  tbody td {
+    padding: 9px 12px; border-bottom: 1px solid var(--border-2);
+    color: var(--text); white-space: nowrap;
+  }
+  tbody tr:hover { background: #fafbfc; }
+  tbody tr:last-child td { border-bottom: none; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-foot {
+    padding: 8px 16px; border-top: 1px solid var(--border);
+    background: #fafbfc; font-size: 12px; color: var(--text-muted);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .table-foot .pager { margin-left: auto; display: flex; gap: 4px; }
+  .table-foot .pager .pg {
+    padding: 3px 8px; border: 1px solid var(--border); border-radius: 3px;
+    background: #fff; font-size: 11px; color: var(--text);
+  }
+  .table-foot .pager .pg.active { background: var(--blue-soft); color: var(--blue); border-color: var(--blue); font-weight: 600; }
+
+  /* Pills / badges */
+  .pill {
+    display: inline-block; padding: 1px 7px; border-radius: 3px;
+    background: var(--neutral-bg); color: var(--neutral); font-size: 11px; font-weight: 600;
+  }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.warn { background: var(--warn-bg); color: var(--warn); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.brand { background: var(--blue-soft); color: var(--blue-2); }
+
+  /* Two/three column */
+  .two-col { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .one-one { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* Hbar */
+  .hbars { display: flex; flex-direction: column; gap: 8px; }
+  .hbar {
+    display: grid; grid-template-columns: 140px 1fr 70px;
+    align-items: center; gap: 10px; font-size: 12px;
+  }
+  .hbar .label { color: var(--text); }
+  .hbar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .hbar .track {
+    height: 7px; background: #eef0f3; border-radius: 4px; overflow: hidden;
+  }
+  .hbar .track > span { display: block; height: 100%; border-radius: 4px; background: var(--blue); }
+
+  /* Heatmap */
+  .heatmap {
+    display: grid; gap: 2px; grid-template-columns: 110px repeat(7, 1fr);
+    align-items: center; font-size: 11px;
+  }
+  .heatmap .hd { color: var(--text-muted); padding: 2px 4px; font-weight: 600; text-transform: uppercase; font-size: 10px; letter-spacing: 0.4px; }
+  .heatmap .rl { color: var(--text); font-size: 12px; padding: 2px 4px; font-weight: 500; }
+  .heatmap .cell {
+    aspect-ratio: 2 / 1;
+    background: #eef0f3; border-radius: 3px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-weight: 600; font-size: 11px;
+  }
+  .heatmap .cell.l1 { background: #d0e7ef; color: #1985a1; }
+  .heatmap .cell.l2 { background: #99cfdc; color: #fff; }
+  .heatmap .cell.l3 { background: #5fb6c8; color: #fff; }
+  .heatmap .cell.l4 { background: #20a7c9; color: #fff; }
+  .heatmap .cell.l5 { background: #1985a1; color: #fff; }
+
+  /* Funnel */
+  .funnel { display: flex; flex-direction: column; gap: 4px; }
+  .funnel-step {
+    display: grid; grid-template-columns: 140px 1fr 110px;
+    align-items: center; gap: 10px; font-size: 12px;
+  }
+  .funnel-bar {
+    height: 28px; background: var(--blue-soft); border-radius: 3px;
+    display: flex; align-items: center; padding: 0 10px;
+    font-weight: 600; color: var(--blue-2);
+  }
+
+  /* Misc */
+  .muted { color: var(--text-muted); }
+  .small { font-size: 11px; }
+  .strong { font-weight: 600; }
+  .hr { height: 1px; background: var(--border); margin: 12px 0; }
+  .gap-12 { gap: 12px; }
+
+  /* Page visibility */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  @media (max-width: 1280px) {
+    .grid-5, .grid-6 { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 980px) {
+    .grid-3, .grid-4, .grid-5, .grid-6 { grid-template-columns: repeat(2, 1fr); }
+    .two-col, .three-col, .one-one { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============== Header ============== -->
+<header class="topbar">
+  <div class="title">
+    Logistics Management
+    <span class="star" title="Favorite">★</span>
+  </div>
+  <div class="right">
+    <span class="live-badge"><span class="dot-l"></span> Auto refresh</span>
+    <span class="meta">Last refreshed: 12 May 2026, 09:14</span>
+    <button class="btn">Edit dashboard</button>
+    <button class="btn primary">Save</button>
+  </div>
+</header>
+
+<!-- ============== Primary tabs ============== -->
+<nav class="primary-tabs" id="primary-tabs"></nav>
+<nav class="secondary-tabs" id="secondary-tabs"></nav>
+<nav class="tertiary-tabs hidden" id="tertiary-tabs"></nav>
+
+<!-- ============== Filter bar ============== -->
+<div class="filter-bar">
+  <span class="filter"><span class="lbl">Date:</span><span class="val">Last 30 days</span><span class="caret">▾</span></span>
+  <span class="filter"><span class="lbl">Warehouse:</span><span class="val">All FCs</span><span class="caret">▾</span></span>
+  <span class="filter"><span class="lbl">Country:</span><span class="val">All</span><span class="caret">▾</span></span>
+  <span class="filter"><span class="lbl">Channel:</span><span class="val">All</span><span class="caret">▾</span></span>
+  <span class="filter"><span class="lbl">Carrier:</span><span class="val">All</span><span class="caret">▾</span></span>
+  <span class="filter"><span class="lbl">Department:</span><span class="val">All</span><span class="caret">▾</span></span>
+  <button class="clear">Clear all</button>
+</div>
+
+<!-- ============== Content ============== -->
+<main class="content" id="content"></main>
+
+<script>
+/* ==================================================================
+   TAB CONFIG
+================================================================== */
+const TABS = [
+  {
+    id: 'wh', label: 'WH Management',
+    sub: [
+      { id: 'overview', label: 'Overview' },
+      { id: 'volume', label: 'Volume' },
+      { id: 'stock-transfers', label: 'Stock Transfers' },
+      { id: 'delay', label: 'Delay' },
+      { id: 'outbound-delivery', label: 'Outbound & Delivery Speed' },
+      { id: 'complaints', label: 'Complaints' },
+      { id: 'efficiency', label: 'Efficiency' },
+      { id: 'inbound-speed', label: 'Inbound Speed' },
+      { id: 'pv-availability', label: 'PV Availability' }
+    ]
+  },
+  {
+    id: 'outbound', label: 'Outbound',
+    sub: [
+      { id: 'overview', label: 'Overview' },
+      { id: 'orders', label: 'Orders', tert: [
+        { id: 'overview', label: 'Overview' },
+        { id: 'outbound-speed', label: 'Outbound Speed' },
+        { id: 'order-details', label: 'Order Details' },
+        { id: 'localization', label: 'Localization' }
+      ]},
+      { id: 'stock-transfers', label: 'Stock Transfers', tert: [
+        { id: 'stock-transfers', label: 'Stock Transfers' },
+        { id: 'stock-transfer-items', label: 'Stock Transfer Items' },
+        { id: 'replenishment-speed', label: 'Replenishment Speed' }
+      ]},
+      { id: 'complaints', label: 'Complaints', tert: [
+        { id: 'order-delays', label: 'Order Delays' },
+        { id: 'complaints', label: 'Complaints' }
+      ]},
+      { id: 'efficiency', label: 'Efficiency', tert: [
+        { id: 'efficiency', label: 'Efficiency' },
+        { id: 'unmeasured', label: 'Unmeasured' },
+        { id: 'idle-time', label: 'Idle Time per User' },
+        { id: 'perf-activity', label: 'Performance per Activity' },
+        { id: 'perf-user', label: 'Performance per User' },
+        { id: 'perf-user-activity', label: 'Performance per User per Activity' }
+      ]}
+    ]
+  },
+  {
+    id: 'inbound', label: 'Inbound',
+    sub: [
+      { id: 'overview', label: 'Overview' },
+      { id: 'inbound-receiving', label: 'Inbound & Receiving', tert: [
+        { id: 'overview', label: 'Overview' },
+        { id: 'inbound-speed', label: 'Inbound Speed' },
+        { id: 'goods-receiving', label: 'Goods Receiving Frequency' },
+        { id: 'pv-availability', label: 'PV Availability' },
+        { id: 'oos', label: 'OOS' },
+        { id: 'expected-stock', label: 'Expected Stock' }
+      ]},
+      { id: 'inventory-stock', label: 'Inventory & Stock Movements', tert: [
+        { id: 'physical-movements', label: 'Physical Stock Movements' },
+        { id: 'lost-found', label: 'Lost & Found Report' },
+        { id: 'claims', label: 'Claims Report' }
+      ]},
+      { id: 'efficiency', label: 'Efficiency', tert: [
+        { id: 'efficiency', label: 'Efficiency' },
+        { id: 'unmeasured', label: 'Unmeasured' },
+        { id: 'idle-time', label: 'Idle Time per User' },
+        { id: 'perf-activity', label: 'Performance per Activity' },
+        { id: 'perf-user', label: 'Performance per User' },
+        { id: 'perf-user-activity', label: 'Performance per User per Activity' }
+      ]},
+      { id: 'stock-management', label: 'Stock Management', tert: [
+        { id: 'pv-overview', label: 'PV Overview' },
+        { id: 'item-variants', label: 'Item Variants Overview' },
+        { id: 'item-components', label: 'Item Components Overview' },
+        { id: 'wh-positions', label: 'WH Positions Overview' },
+        { id: 'sku-stock', label: 'SKU in Stock' }
+      ]}
+    ]
+  },
+  {
+    id: 'last-mile', label: 'Last Mile',
+    sub: [
+      { id: 'overview', label: 'Overview' },
+      { id: 'avg-delivery-hours', label: 'AVG Delivery Hours by Country' },
+      { id: 'order-delays', label: 'Order Delays' },
+      { id: 'last-mile-cost', label: 'Last Mile Cost' },
+      { id: 'transportation', label: 'Transportation' },
+      { id: 'packet-weight', label: 'Packet Weight' },
+      { id: 'deliveries', label: 'Deliveries' },
+      { id: 'carriers', label: 'Carriers' }
+    ]
+  }
+];
+
+const STATE = { primary: 'wh', secondary: 'overview', tertiary: null };
+const CHART_INSTANCES = {};
+
+/* ==================================================================
+   HELPERS — KPI / Chart / Table builders
+================================================================== */
+function kpi(label, value, unit, indicators){
+  const inds = (indicators||[]).map(i => {
+    const cls = i.dir === 'up' ? 'up' : i.dir === 'down' ? 'down' : i.dir === 'warn' ? 'warn' : 'neutral';
+    const arrow = i.dir === 'up' ? '▲' : i.dir === 'down' ? '▼' : '◆';
+    return `<span class="ind ${cls}">${arrow} ${i.value}<span class="lbl">&nbsp;${i.label}</span></span>`;
+  }).join('');
+  return `
+    <div class="kpi">
+      <div class="label">${label}</div>
+      <div class="value">${value}${unit?`<span class="unit">${unit}</span>`:''}</div>
+      <div class="indicators">${inds}</div>
+    </div>`;
+}
+
+function fullKpi(label, value, unit){
+  // WoW / MoM / QoQ / YoY indicator block
+  const w = (Math.random()*16-3).toFixed(0);
+  const m = (Math.random()*14-4).toFixed(0);
+  const q = (Math.random()*22-2).toFixed(0);
+  const y = (Math.random()*30+2).toFixed(0);
+  const inds = [
+    { dir: w>=0?'up':'down', value: (w>=0?'+':'')+w+'%', label: 'WoW' },
+    { dir: m>=0?'up':'down', value: (m>=0?'+':'')+m+'%', label: 'MoM' },
+    { dir: q>=0?'up':'down', value: (q>=0?'+':'')+q+'%', label: 'QoQ' },
+    { dir: y>=0?'up':'down', value: (y>=0?'+':'')+y+'%', label: 'YoY' }
+  ];
+  return kpi(label, value, unit, inds);
+}
+
+function chartCard(canvasId, title, meta, h){
+  return `
+    <div class="chart-card">
+      <div class="card-title">
+        <span>${title}</span>
+        <span class="meta">${meta||''}</span>
+      </div>
+      <div class="chart-wrap ${h||''}"><canvas id="${canvasId}"></canvas></div>
+    </div>`;
+}
+
+function tableCard(title, columns, rows, opts){
+  opts = opts||{};
+  const total = opts.total || rows.length;
+  const page = opts.page || 1;
+  const cols = columns.map(c => `<th class="${c.num?'num':''}">${c.label}<span class="sort">⇅</span></th>`).join('');
+  const body = rows.map(r => '<tr>' + columns.map(c => `<td class="${c.num?'num':''}">${r[c.k]??''}</td>`).join('') + '</tr>').join('');
+  return `
+    <div class="table-card">
+      <div class="table-head">
+        <div class="title">${title}</div>
+        <div class="actions">
+          <div class="search"><span class="icon">⌕</span><input placeholder="Search…"></div>
+          <button class="btn">Export</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>${cols}</tr></thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+      <div class="table-foot">
+        <span>Showing ${rows.length} of ${total.toLocaleString()} rows</span>
+        <div class="pager">
+          <button class="pg">«</button>
+          <button class="pg ${page===1?'active':''}">1</button>
+          <button class="pg ${page===2?'active':''}">2</button>
+          <button class="pg">3</button>
+          <button class="pg">4</button>
+          <button class="pg">5</button>
+          <button class="pg">»</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ==================================================================
+   MOCK DATA
+================================================================== */
+const FCS = ['FC Prague','FC Brno','FC Ostrava','FC Pilsen','FC Liberec'];
+const COUNTRIES = ['CZ','SK','DE','AT','HU','PL','RO'];
+const CHANNELS = ['D2C','B2B'];
+const FULFILL = ['HD','PP'];
+const CARRIERS = ['DPD','GLS','DHL','PPL','Zásilkovna'];
+const SUPPLIERS = ['NutraVital','SportNutri','VitaPharm','FitWare','OrganicFoods','DairyPro'];
+const SKUS = [
+  'Whey Protein 1kg · Choco','BCAA 400g · Lemon','Creatine 500g','Vitamin D 60 caps',
+  'Shaker 600 ml','Oat granola 1.5 kg','Greek yogurt 500 g','Magnesium Effervescent',
+  'Iso Whey 2 kg · Vanilla','Multivit 90 caps','Protein bar choco','Almond butter 250 g'
+];
+const DEPTS = ['Picking','Packing','Expedition','Inbound','Putaway','Replenishment','Stocktaking'];
+const USERS = [
+  ['U-1041','Marek Novák'],['U-1052','Jana Horáková'],['U-1058','Petr Svoboda'],
+  ['U-1063','Lucie Černá'],['U-1067','Tomáš Procházka'],['U-1071','Eva Dvořáková'],
+  ['U-1078','David Kučera'],['U-1082','Hana Krejčí'],['U-1088','Jakub Hájek'],
+  ['U-1094','Tereza Veselá'],['U-1101','Ondřej Polák'],['U-1108','Kateřina Bartoš'],
+  ['U-1114','Pavel Růžička'],['U-1121','Veronika Marková'],['U-1128','Martin Beneš'],
+  ['U-1204','Jakub Zeman'],['U-1211','Lenka Šimková'],['U-1218','Vojtěch Konečný'],
+  ['U-1304','Michal Sedláček'],['U-1311','Barbora Holubová'],['U-1404','Adam Janda'],
+  ['U-1411','Pavla Stará'],['U-1504','Petra Kovaříková'],['U-1604','Radek Kalina']
+];
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function rand(min,max){ return Math.floor(min + Math.random()*(max-min+1)); }
+function fmt(n){ return n.toLocaleString('en-US'); }
+function dayLabels(n){
+  const out = [];
+  const today = new Date(2026,4,12);
+  for (let i=n-1; i>=0; i--){
+    const d = new Date(today.getTime() - i*86400000);
+    out.push(`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`);
+  }
+  return out;
+}
+function trendSeries(n, base, vol){
+  const out = []; let v = base;
+  for (let i=0;i<n;i++){ v = Math.max(0, v + (Math.random()-0.5)*vol); out.push(Math.round(v)); }
+  return out;
+}
+
+/* ==================================================================
+   CHART CONFIGS
+================================================================== */
+const BLUE='#20a7c9', BLUE_SOFT='rgba(32,167,201,0.18)';
+const INDIGO='#3b82f6', INDIGO_SOFT='rgba(59,130,246,0.18)';
+const OK='#16a34a', BAD='#dc2626', WARN='#d97706', NEUTRAL='#94a3b8';
+
+Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif';
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#6b7280';
+Chart.defaults.plugins.legend.position = 'bottom';
+Chart.defaults.plugins.legend.labels.boxWidth = 10;
+Chart.defaults.plugins.legend.labels.boxHeight = 10;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
+
+function makeChart(canvasId, cfg){
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  if (CHART_INSTANCES[canvasId]) {
+    CHART_INSTANCES[canvasId].destroy();
+  }
+  CHART_INSTANCES[canvasId] = new Chart(c, cfg);
+}
+
+function lineCfg(labels, datasets, opts){
+  return {
+    type: 'line',
+    data: { labels, datasets: datasets.map(d => Object.assign({
+      tension: 0.3, borderWidth: 2, pointRadius: 2, pointHoverRadius: 4
+    }, d)) },
+    options: Object.assign({
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { grid: { color: '#eef0f3' }, ticks: { precision: 0 } },
+        x: { grid: { display: false } }
+      },
+      plugins: { legend: { display: datasets.length>1 } }
+    }, opts||{})
+  };
+}
+function barCfg(labels, datasets, opts){
+  return {
+    type: 'bar',
+    data: { labels, datasets: datasets.map(d => Object.assign({ borderRadius: 3 }, d)) },
+    options: Object.assign({
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { grid: { color: '#eef0f3' } },
+        x: { grid: { display: false } }
+      },
+      plugins: { legend: { display: datasets.length>1 } }
+    }, opts||{})
+  };
+}
+function stackedBarCfg(labels, datasets, opts){
+  return {
+    type: 'bar',
+    data: { labels, datasets: datasets.map(d => Object.assign({ borderRadius: 2 }, d)) },
+    options: Object.assign({
+      responsive: true, maintainAspectRatio: false,
+      scales: {
+        y: { grid: { color: '#eef0f3' }, stacked: true },
+        x: { grid: { display: false }, stacked: true }
+      }
+    }, opts||{})
+  };
+}
+function doughnutCfg(labels, data, colors){
+  return {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '62%' }
+  };
+}
+
+/* ==================================================================
+   PAGES — each function returns HTML string for the report page
+   and an init() to wire charts.
+================================================================== */
+const PAGES = {};
+
+/* ---------- WH MANAGEMENT ---------- */
+PAGES['wh.overview'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Overview</h2>
+      <div class="desc">Executive summary across all warehouses, channels and last-mile carriers.</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">Key indicators <span class="info">vs. previous WoW / MoM / QoQ / YoY</span></div>
+      <div class="grid grid-5">
+        ${fullKpi('Orders Created','128,442')}
+        ${fullKpi('Orders Dispatched','124,118')}
+        ${fullKpi('Orders Delivered','121,902')}
+        ${fullKpi('SLA Met','93.4','%')}
+        ${fullKpi('FC Delay','2.6','%')}
+      </div>
+      <div class="grid grid-5" style="margin-top:12px;">
+        ${fullKpi('Transport Delay','4.1','%')}
+        ${fullKpi('Complaints','0.83','%')}
+        ${fullKpi('Efficiency','87','items/h')}
+        ${fullKpi('PV Availability','96.8','%')}
+        ${fullKpi('Forecast Accuracy','91.2','%')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('wh-ov-orders','Orders trend','last 30 days','h-280')}
+        ${chartCard('wh-ov-delay','Delay trend (FC vs Transport)','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('wh-ov-eff','Efficiency trend','items / hour · last 30 days','h-280')}
+        ${chartCard('wh-ov-channel','Orders by channel','share, last 30 days','h-280')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${tableCard('Performance per FC',
+          [{k:'fc',label:'FC'},{k:'orders',label:'Orders',num:true},{k:'sla',label:'SLA %',num:true},{k:'fcdel',label:'FC delay %',num:true},{k:'trdel',label:'Transp. delay %',num:true},{k:'eff',label:'Efficiency',num:true},{k:'compl',label:'Complaints %',num:true}],
+          [
+            {fc:'FC Prague',orders:'42,118',sla:'94.2',fcdel:'2.1',trdel:'3.6',eff:'92 items/h',compl:'0.71'},
+            {fc:'FC Brno',orders:'31,402',sla:'93.8',fcdel:'2.4',trdel:'4.0',eff:'88 items/h',compl:'0.84'},
+            {fc:'FC Ostrava',orders:'24,812',sla:'92.1',fcdel:'3.1',trdel:'4.8',eff:'82 items/h',compl:'0.91'},
+            {fc:'FC Pilsen',orders:'18,308',sla:'94.0',fcdel:'2.0',trdel:'3.9',eff:'86 items/h',compl:'0.78'},
+            {fc:'FC Liberec',orders:'11,802',sla:'93.0',fcdel:'2.6',trdel:'4.2',eff:'84 items/h',compl:'0.86'}
+          ], {total: 5})}
+        ${tableCard('SLA by country',
+          [{k:'country',label:'Country'},{k:'orders',label:'Orders',num:true},{k:'met',label:'SLA met %',num:true},{k:'notmet',label:'Not met %',num:true},{k:'avgdel',label:'Avg delay',num:true}],
+          COUNTRIES.map(c => ({
+            country: c,
+            orders: fmt(rand(8000,32000)),
+            met: (88 + Math.random()*9).toFixed(1),
+            notmet: (1 + Math.random()*9).toFixed(1),
+            avgdel: rand(10, 110)+' min'
+          })), {total: 7})}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('wh-ov-orders', lineCfg(dl, [
+      { label:'Created', data: trendSeries(30, 4200, 480), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true },
+      { label:'Dispatched', data: trendSeries(30, 4080, 460), borderColor: INDIGO, backgroundColor: 'transparent', fill:false },
+      { label:'Delivered', data: trendSeries(30, 3960, 440), borderColor: OK, backgroundColor: 'transparent', fill:false }
+    ]));
+    makeChart('wh-ov-delay', lineCfg(dl, [
+      { label:'FC delay %', data: trendSeries(30, 2.8, 0.6), borderColor: WARN, backgroundColor: 'transparent' },
+      { label:'Transport delay %', data: trendSeries(30, 4.2, 0.9), borderColor: BAD, backgroundColor: 'transparent' }
+    ]));
+    makeChart('wh-ov-eff', lineCfg(dl, [
+      { label:'Items / h', data: trendSeries(30, 86, 5), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }
+    ]));
+    makeChart('wh-ov-channel', doughnutCfg(['D2C · HD','D2C · PP','B2B · HD','B2B · PP'],[58,18,18,6],[BLUE, INDIGO, '#7c3aed','#94a3b8']));
+  }
+});
+
+PAGES['wh.volume'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Volume</h2>
+      <div class="desc">Order, SKU and item volume — totals and breakdowns vs. forecast.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-6">
+        ${fullKpi('Orders Created','128,442')}
+        ${fullKpi('Orders Dispatched','124,118')}
+        ${fullKpi('Delivered Orders','121,902')}
+        ${fullKpi('SKUs Picked','468,219')}
+        ${fullKpi('Items Picked','522,140')}
+        ${fullKpi('Forecast Accuracy','91.2','%')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('vol-cd','Created vs Dispatched trend','last 30 days','h-280')}
+        ${chartCard('vol-fc','Orders by FC','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('vol-fr','Forecast vs Reality','last 30 days','h-280')}
+        ${chartCard('vol-ch','Channel split','D2C / B2B · HD / PP','h-280')}
+      </div>
+    </div>
+
+    <div class="section">
+      ${tableCard('Warehouse / country / channel breakdown',
+        [
+          {k:'fc',label:'FC'},{k:'country',label:'Country'},{k:'channel',label:'Channel'},
+          {k:'created',label:'Created',num:true},{k:'disp',label:'Dispatched',num:true},
+          {k:'del',label:'Delivered',num:true},{k:'skus',label:'SKUs',num:true},
+          {k:'items',label:'Items',num:true},{k:'slamet',label:'SLA met',num:true},
+          {k:'slanot',label:'SLA not met',num:true}
+        ],
+        (() => {
+          const rows = [];
+          for (let i=0;i<14;i++){
+            const c = rand(1200, 4800);
+            const d = c - rand(20, 200);
+            rows.push({
+              fc: pick(FCS), country: pick(COUNTRIES), channel: pick(['D2C HD','D2C PP','B2B HD','B2B PP']),
+              created: fmt(c), disp: fmt(d), del: fmt(d - rand(10,80)),
+              skus: fmt(rand(3500,12000)), items: fmt(rand(4000,15000)),
+              slamet: fmt(Math.round(d*0.93)), slanot: fmt(Math.round(d*0.07))
+            });
+          }
+          return rows;
+        })(), {total: 224})}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('vol-cd', lineCfg(dl, [
+      { label:'Created', data: trendSeries(30, 4200, 480), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true },
+      { label:'Dispatched', data: trendSeries(30, 4080, 460), borderColor: INDIGO, backgroundColor: 'transparent' }
+    ]));
+    makeChart('vol-fc', barCfg(FCS, [
+      { label:'Orders', data: [42118, 31402, 24812, 18308, 11802], backgroundColor: BLUE }
+    ]));
+    makeChart('vol-fr', lineCfg(dl, [
+      { label:'Forecast', data: trendSeries(30, 4250, 280), borderColor: NEUTRAL, borderDash:[4,4] },
+      { label:'Reality', data: trendSeries(30, 4180, 420), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }
+    ]));
+    makeChart('vol-ch', doughnutCfg(['D2C HD','D2C PP','B2B HD','B2B PP'],[58,18,18,6],[BLUE,INDIGO,'#7c3aed','#94a3b8']));
+  }
+});
+
+PAGES['wh.stock-transfers'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Stock Transfers</h2>
+      <div class="desc">Inter-warehouse transfers — volume, status and lifecycle.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Created','4,218')}
+        ${fullKpi('Delivered','4,062')}
+        ${fullKpi('Completed','3,981')}
+        ${fullKpi('Cancelled','138')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('st-trend','Transfer status trend','last 30 days','h-280')}
+        ${chartCard('st-fc','Transfer volume per target FC','last 30 days','h-280')}
+      </div>
+    </div>
+
+    <div class="section">
+      ${tableCard('Transfer detail',
+        [
+          {k:'tid',label:'Transfer ID'},{k:'src',label:'Source FC'},{k:'tgt',label:'Target FC'},
+          {k:'st',label:'Status'},{k:'cr',label:'Created at'},{k:'cm',label:'Completed at'},
+          {k:'items',label:'Items',num:true}
+        ],
+        (() => {
+          const out = [];
+          for (let i=0;i<12;i++){
+            const stArr = ['CREATED','DELIVERED','COMPLETED','CANCELLED'];
+            const st = pick(stArr);
+            const cls = st==='COMPLETED'?'ok':st==='CANCELLED'?'bad':st==='DELIVERED'?'brand':'warn';
+            out.push({
+              tid:'ST-'+(20410+i), src: pick(FCS), tgt: pick(FCS),
+              st: `<span class="pill ${cls}">${st}</span>`,
+              cr: '04.05.2026 '+String(8+rand(0,8)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),
+              cm: st==='COMPLETED'?'05.05.2026 '+String(10+rand(0,7)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'):'—',
+              items: fmt(rand(40, 480))
+            });
+          }
+          return out;
+        })(), {total: 4218})}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('st-trend', stackedBarCfg(dl.slice(-14), [
+      { label:'Created', data: trendSeries(14, 140, 25), backgroundColor: BLUE },
+      { label:'Delivered', data: trendSeries(14, 132, 22), backgroundColor: INDIGO },
+      { label:'Completed', data: trendSeries(14, 128, 22), backgroundColor: OK },
+      { label:'Cancelled', data: trendSeries(14, 5, 2), backgroundColor: BAD }
+    ]));
+    makeChart('st-fc', barCfg(FCS, [
+      { label:'Transfers', data: [918, 812, 742, 668, 422], backgroundColor: BLUE }
+    ]));
+  }
+});
+
+PAGES['wh.delay'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Delay</h2>
+      <div class="desc">FC and transport delay breakdown by country, carrier, channel and FC.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-5">
+        ${fullKpi('FC Delay','2.6','%')}
+        ${fullKpi('Transport Delay','4.1','%')}
+        ${fullKpi('Combined Delay','6.4','%')}
+        ${fullKpi('Avg FC delay','38','min')}
+        ${fullKpi('Avg Transport delay','1h 12m','')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('del-trend','Delay trend','FC vs Transport · last 30 days','h-280')}
+        ${chartCard('del-country','Delay by country','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('del-carrier','Carrier delay comparison','last 30 days','h-280')}
+        <div class="card">
+          <div class="card-title">FC delay heatmap <span class="meta">FC × weekday</span></div>
+          <div class="heatmap">
+            <div class="hd"></div>
+            <div class="hd">Mo</div><div class="hd">Tu</div><div class="hd">We</div><div class="hd">Th</div><div class="hd">Fr</div><div class="hd">Sa</div><div class="hd">Su</div>
+            ${FCS.map(f => `
+              <div class="rl">${f}</div>
+              ${[1,2,3,4,5,3,2].map((_,i)=>{ const l = rand(1,5); return `<div class="cell l${l}">${(1+Math.random()*5).toFixed(1)}%</div>`; }).join('')}
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${tableCard('Delayed orders',
+          [{k:'oid',label:'Order'},{k:'fc',label:'FC'},{k:'country',label:'Country'},{k:'ch',label:'Channel'},{k:'car',label:'Carrier'},{k:'type',label:'Delay type'},{k:'min',label:'Delay',num:true}],
+          (()=>{const o=[]; for(let i=0;i<10;i++){o.push({oid:'VG-'+(204000+i),fc:pick(FCS),country:pick(COUNTRIES),ch:pick(CHANNELS),car:pick(CARRIERS),type: pick(['FC','Transport','Combined']), min: rand(20,300)+' min'});} return o;})(), {total: 1842})}
+        ${tableCard('Breached SLA orders',
+          [{k:'oid',label:'Order'},{k:'fc',label:'FC'},{k:'country',label:'Country'},{k:'ch',label:'Channel'},{k:'car',label:'Carrier'},{k:'br',label:'Breach by',num:true}],
+          (()=>{const o=[]; for(let i=0;i<10;i++){o.push({oid:'VG-'+(203000+i),fc:pick(FCS),country:pick(COUNTRIES),ch:pick(CHANNELS),car:pick(CARRIERS),br:'<span class="pill bad">+'+rand(30,240)+' min</span>'});} return o;})(), {total: 614})}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('del-trend', lineCfg(dl, [
+      { label:'FC delay %', data: trendSeries(30, 2.8, 0.7), borderColor: WARN, backgroundColor: 'transparent' },
+      { label:'Transport delay %', data: trendSeries(30, 4.2, 1.1), borderColor: BAD, backgroundColor: 'transparent' }
+    ]));
+    makeChart('del-country', barCfg(COUNTRIES, [
+      { label:'FC delay %', data: [1.8,2.4,3.2,3.0,3.4,4.8,5.1], backgroundColor: WARN },
+      { label:'Transport delay %', data: [2.4,3.1,4.6,4.0,4.4,7.2,7.8], backgroundColor: BAD }
+    ]));
+    makeChart('del-carrier', barCfg(CARRIERS, [
+      { label:'Delay %', data: [3.2, 4.8, 3.6, 6.8, 7.4], backgroundColor: BLUE }
+    ]));
+  }
+});
+
+PAGES['wh.outbound-delivery'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Outbound &amp; Delivery Speed</h2>
+      <div class="desc">From creation to delivery — speed across countries, FCs and channels.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('AVG Creation → Dispatch','4h 12m')}
+        ${fullKpi('AVG Dispatch → Delivery','1d 18h')}
+        ${fullKpi('% Created → Dispatched','96.6','%')}
+        ${fullKpi('% Dispatched → Delivered','98.2','%')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('os-trend','Speed trend (hours)','last 30 days','h-280')}
+        <div class="chart-card">
+          <div class="card-title">Conversion funnel <span class="meta">last 30 days</span></div>
+          <div class="funnel">
+            <div class="funnel-step"><span>Orders Created</span><div class="funnel-bar" style="width:100%;">128,442</div><span class="muted">100%</span></div>
+            <div class="funnel-step"><span>Picked</span><div class="funnel-bar" style="width:97%; background:#cfeaf2; color:#1985a1;">124,594</div><span class="muted">97.0%</span></div>
+            <div class="funnel-step"><span>Packed</span><div class="funnel-bar" style="width:95%; background:#bce0eb; color:#1985a1;">122,418</div><span class="muted">95.3%</span></div>
+            <div class="funnel-step"><span>Dispatched</span><div class="funnel-bar" style="width:93%; background:#9bd2e0; color:#1985a1;">119,302</div><span class="muted">92.9%</span></div>
+            <div class="funnel-step"><span>Delivered</span><div class="funnel-bar" style="width:91%; background:#6cc1d4; color:#fff;">116,841</div><span class="muted">91.0%</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('os-country','Speed by country (hours)','creation→delivery, last 30 days','h-280')}
+        ${chartCard('os-channel','Speed by channel × HD/PP','creation→delivery, last 30 days','h-280')}
+      </div>
+    </div>
+
+    <div class="section">
+      ${tableCard('Speed breakdown',
+        [{k:'country',label:'Country'},{k:'fc',label:'FC'},{k:'ch',label:'Channel'},{k:'cd',label:'Creation→Dispatch',num:true},{k:'dd',label:'Dispatch→Delivery',num:true},{k:'pct',label:'% on time',num:true}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){o.push({country:pick(COUNTRIES),fc:pick(FCS),ch:pick(['D2C HD','D2C PP','B2B HD']),cd:(2+Math.random()*4).toFixed(1)+'h',dd:(28+Math.random()*30).toFixed(1)+'h',pct:(88+Math.random()*9).toFixed(1)});} return o;})(), {total: 218})}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('os-trend', lineCfg(dl, [
+      { label:'Creation → Dispatch (h)', data: trendSeries(30, 4.2, 0.5), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true },
+      { label:'Dispatch → Delivery (h)', data: trendSeries(30, 42, 4), borderColor: INDIGO, backgroundColor: 'transparent' }
+    ]));
+    makeChart('os-country', barCfg(COUNTRIES, [
+      { label:'Creation → Delivery (h)', data: [32, 36, 48, 44, 46, 58, 64], backgroundColor: BLUE }
+    ]));
+    makeChart('os-channel', barCfg(['D2C HD','D2C PP','B2B HD','B2B PP'], [
+      { label:'Creation → Delivery (h)', data: [38, 46, 52, 60], backgroundColor: INDIGO }
+    ]));
+  }
+});
+
+PAGES['wh.complaints'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Complaints</h2>
+      <div class="desc">Damage, incompleteness and quality complaints by FC, country and item.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-5">
+        ${fullKpi('Complaints','1,068')}
+        ${fullKpi('Complaint Rate','0.83','%')}
+        ${fullKpi('Damage','412')}
+        ${fullKpi('Incompleteness','388')}
+        ${fullKpi('Bad Quality','268')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('cmp-trend','Complaints trend','by type, last 30 days','h-280')}
+        ${chartCard('cmp-fc','Complaints by FC','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('cmp-country','Complaints by country','last 30 days','h-280')}
+        ${tableCard('Top complained items',
+          [{k:'sku',label:'SKU'},{k:'cnt',label:'Complaints',num:true},{k:'rate',label:'Rate %',num:true},{k:'type',label:'Top type'}],
+          SKUS.slice(0,8).map(s => ({sku:s,cnt:fmt(rand(40,240)),rate:(0.5+Math.random()*2.4).toFixed(2),type:pick(['Damage','Incompleteness','Bad Quality'])})), {total: 412})}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('cmp-trend', stackedBarCfg(dl.slice(-14), [
+      { label:'Damage', data: trendSeries(14, 14, 4), backgroundColor: BAD },
+      { label:'Incompleteness', data: trendSeries(14, 13, 4), backgroundColor: WARN },
+      { label:'Bad Quality', data: trendSeries(14, 9, 3), backgroundColor: NEUTRAL }
+    ]));
+    makeChart('cmp-fc', barCfg(FCS, [{ label:'Complaints', data: [342, 268, 218, 158, 82], backgroundColor: BLUE }]));
+    makeChart('cmp-country', barCfg(COUNTRIES, [{ label:'Complaint rate %', data: [0.6,0.7,1.1,0.9,0.8,1.3,1.2], backgroundColor: WARN }]));
+  }
+});
+
+PAGES['wh.efficiency'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Efficiency</h2>
+      <div class="desc">Hours consumed, items per hour and idle time per department.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Consumed Hours','8,418','h')}
+        ${fullKpi('Efficiency','87','items/h')}
+        ${fullKpi('Idle Time','11.4','%')}
+        ${fullKpi('Items Processed','732,402')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('eff-trend','Efficiency trend','items/h · last 30 days','h-280')}
+        ${chartCard('eff-hours','Spent hours per department','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('eff-idle','Idle time per department','last 30 days','h-280')}
+        ${chartCard('eff-perf','Performance comparison per department','items/h · last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('eff-trend', lineCfg(dl, [
+      { label:'Items / h', data: trendSeries(30, 86, 5), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }
+    ]));
+    makeChart('eff-hours', barCfg(DEPTS, [
+      { label:'Spent hours', data: [2418, 1812, 1218, 988, 612, 802, 568], backgroundColor: BLUE }
+    ]));
+    makeChart('eff-idle', barCfg(DEPTS, [
+      { label:'Idle %', data: [6.4, 2.1, 3.7, 15.2, 5.4, 9.8, 1.2], backgroundColor: WARN }
+    ]));
+    makeChart('eff-perf', barCfg(DEPTS, [
+      { label:'Items / h', data: [128, 68, 79, 39, 49, 46, 114], backgroundColor: INDIGO }
+    ]));
+  }
+});
+
+PAGES['wh.inbound-speed'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · Inbound Speed</h2>
+      <div class="desc">Receiving throughput from delivery to putaway.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Inbound count','1,218')}
+        ${fullKpi('Received SKUs','24,108')}
+        ${fullKpi('Received Items','312,402')}
+        ${fullKpi('AVG Delivery → Putaway','3h 04m')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ib-trend','Inbound trend','count · last 30 days','h-280')}
+        ${chartCard('ib-speed','Inbound speed','delivery→putaway hours · last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${chartCard('ib-load','Receiving workload per FC','items/day · last 30 days','h-320')}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('ib-trend', lineCfg(dl, [
+      { label:'Inbounds', data: trendSeries(30, 40, 8), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }
+    ]));
+    makeChart('ib-speed', lineCfg(dl, [
+      { label:'Delivery → Putaway (h)', data: trendSeries(30, 3, 0.6), borderColor: INDIGO, backgroundColor: 'transparent' }
+    ]));
+    makeChart('ib-load', stackedBarCfg(dl.slice(-14), FCS.map((f,i)=>({
+      label:f, data: trendSeries(14, 2200-i*300, 220),
+      backgroundColor: [BLUE, INDIGO, '#7c3aed','#0ea5e9','#64748b'][i]
+    }))));
+  }
+});
+
+PAGES['wh.pv-availability'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>WH Management · PV Availability</h2>
+      <div class="desc">Stock availability and out-of-stock impact.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Total Availability','96.8','%')}
+        ${fullKpi('Avg per FC','96.2','%')}
+        ${fullKpi('Out of Stock','142','PVs')}
+        ${fullKpi('Lost Revenue','€ 38,420')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('pv-oos','OOS trend','last 30 days','h-280')}
+        ${chartCard('pv-avail','Availability by FC','%, last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${chartCard('pv-rev','Lost revenue trend','€ · last 30 days','h-320')}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('pv-oos', lineCfg(dl, [
+      { label:'OOS PVs', data: trendSeries(30, 142, 28), borderColor: BAD, backgroundColor: 'rgba(220,38,38,0.16)', fill:true }
+    ]));
+    makeChart('pv-avail', barCfg(FCS, [
+      { label:'Availability %', data: [97.1, 96.8, 95.4, 96.0, 95.8], backgroundColor: BLUE }
+    ]));
+    makeChart('pv-rev', lineCfg(dl, [
+      { label:'Lost revenue (€)', data: trendSeries(30, 1300, 220), borderColor: BAD, backgroundColor: 'rgba(220,38,38,0.16)', fill:true }
+    ]));
+  }
+});
+
+/* ---------- OUTBOUND ---------- */
+PAGES['outbound.overview'] = () => ({
+  html: `
+    <div class="page-head">
+      <h2>Outbound · Overview</h2>
+      <div class="desc">Summary across all outbound activities.</div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Orders created','128,442')}
+        ${fullKpi('Orders dispatched','124,118')}
+        ${fullKpi('Created → dispatched','96.6','%')}
+        ${fullKpi('Avg outbound speed','4h 12m')}
+      </div>
+      <div class="grid grid-4" style="margin-top:12px;">
+        ${fullKpi('Delay','6.4','%')}
+        ${fullKpi('Complaints','0.83','%')}
+        ${fullKpi('Efficiency','87','items/h')}
+        ${fullKpi('Idle time','11.4','%')}
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ob-vol','Outbound volume trend','last 30 days','h-280')}
+        ${chartCard('ob-cd','Created → dispatched %','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ob-del','Delay trend','FC vs Transport · last 30 days','h-280')}
+        ${chartCard('ob-eff','Efficiency trend','items/h · last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('ob-vol', lineCfg(dl, [
+      { label:'Created', data: trendSeries(30, 4200, 480), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true },
+      { label:'Dispatched', data: trendSeries(30, 4080, 460), borderColor: INDIGO, backgroundColor: 'transparent' }
+    ]));
+    makeChart('ob-cd', lineCfg(dl, [
+      { label:'% C→D', data: trendSeries(30, 96, 1.2), borderColor: OK, backgroundColor: 'transparent' }
+    ]));
+    makeChart('ob-del', lineCfg(dl, [
+      { label:'FC delay %', data: trendSeries(30, 2.8, 0.6), borderColor: WARN },
+      { label:'Transport delay %', data: trendSeries(30, 4.2, 0.9), borderColor: BAD }
+    ]));
+    makeChart('ob-eff', lineCfg(dl, [
+      { label:'Items / h', data: trendSeries(30, 86, 5), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }
+    ]));
+  }
+});
+
+/* Outbound · Orders tertiary tabs */
+PAGES['outbound.orders.overview'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Orders · Overview</h2><div class="desc">Summary of order volume, speed and localization.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Orders Created','128,442')}
+        ${fullKpi('PVs','522,140')}
+        ${fullKpi('Avg PVs / order','4.07')}
+        ${fullKpi('Avg outbound speed','4h 12m')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ord-ov-trend','Orders trend','last 30 days','h-280')}
+        ${chartCard('ord-ov-country','Orders by country','last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('ord-ov-trend', lineCfg(dl, [{ label:'Orders', data: trendSeries(30, 4200, 460), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill: true }]));
+    makeChart('ord-ov-country', barCfg(COUNTRIES, [{ label:'Orders', data: [62418, 18412, 17202, 8108, 5402, 9418, 7482], backgroundColor: BLUE }]));
+  }
+});
+
+PAGES['outbound.orders.outbound-speed'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Orders · Outbound Speed</h2><div class="desc">Creation→dispatch by FC, channel and order.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('AVG C→D','4h 12m')}
+        ${fullKpi('Fastest FC','FC Pilsen')}
+        ${fullKpi('Slowest FC','FC Ostrava')}
+        ${fullKpi('% within 8h','96.6','%')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('os-fc','Created → dispatched per FC','hours, last 30 days','h-280')}
+        ${chartCard('os-ch','Created → dispatched per channel','hours, last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Detail per order',
+        [{k:'oid',label:'Order'},{k:'fc',label:'FC'},{k:'country',label:'Country'},{k:'ch',label:'Channel'},{k:'cr',label:'Created at'},{k:'dp',label:'Dispatched at'},{k:'sp',label:'C→D',num:true}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){o.push({oid:'VG-'+(305000+i),fc:pick(FCS),country:pick(COUNTRIES),ch:pick(CHANNELS),cr:'06.05.2026 '+String(8+rand(0,5)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),dp:'06.05.2026 '+String(13+rand(0,5)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),sp:(2+Math.random()*5).toFixed(1)+'h'});} return o;})(), {total: 4218})}
+    </div>
+  `,
+  init(){
+    makeChart('os-fc', barCfg(FCS, [{ label:'Hours', data: [3.8, 4.1, 5.4, 3.6, 4.6], backgroundColor: BLUE }]));
+    makeChart('os-ch', barCfg(['D2C HD','D2C PP','B2B HD','B2B PP'], [{ label:'Hours', data: [3.9, 4.4, 5.1, 5.6], backgroundColor: INDIGO }]));
+  }
+});
+
+PAGES['outbound.orders.order-details'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Orders · Order Details</h2><div class="desc">Per PV per order — full timestamp chain.</div></div>
+    <div class="section">
+      ${tableCard('Order × PV detail',
+        [
+          {k:'oid',label:'Order'},{k:'pv',label:'PV'},{k:'cr',label:'Created'},{k:'pk',label:'Picked'},{k:'pp',label:'Packed'},{k:'dp',label:'Dispatched'},
+          {k:'cust',label:'Customer'},{k:'country',label:'Country'},{k:'ch',label:'Channel'},{k:'car',label:'Carrier'},
+          {k:'st',label:'Status'},{k:'pvc',label:'PVs',num:true},{k:'it',label:'Items',num:true}
+        ],
+        (()=>{const o=[]; for(let i=0;i<14;i++){
+          const oid='VG-'+(304000+i);
+          o.push({oid,pv:'PV-'+(91000+i),
+            cr:'06.05.2026 '+String(8+rand(0,4)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),
+            pk:'06.05.2026 '+String(9+rand(0,4)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),
+            pp:'06.05.2026 '+String(10+rand(0,4)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),
+            dp:'06.05.2026 '+String(13+rand(0,4)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),
+            cust:'Customer '+(2400+i),country:pick(COUNTRIES),ch:pick(CHANNELS),car:pick(CARRIERS),
+            st:'<span class="pill ok">delivered</span>', pvc: rand(1,8), it: rand(2,18)});}
+          return o;})(), {total: 128442})}
+    </div>
+  `,
+  init(){}
+});
+
+PAGES['outbound.orders.localization'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Orders · Localization</h2><div class="desc">Geo-distribution of orders.</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('loc-c','Orders by country','last 30 days','h-280')}
+        ${chartCard('loc-f','Orders by FC','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Detailed list',
+        [{k:'fc',label:'FC'},{k:'country',label:'Country'},{k:'city',label:'City'},{k:'orders',label:'Orders',num:true},{k:'pvs',label:'PVs',num:true}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){o.push({fc:pick(FCS),country:pick(COUNTRIES),city:pick(['Praha','Brno','Ostrava','Bratislava','Berlin','Wien','Budapest','Warszawa','Bucharest']),orders:fmt(rand(800,4800)),pvs:fmt(rand(3000,18000))});} return o;})(), {total: 218})}
+    </div>
+  `,
+  init(){
+    makeChart('loc-c', barCfg(COUNTRIES, [{ label:'Orders', data: [62418, 18412, 17202, 8108, 5402, 9418, 7482], backgroundColor: BLUE }]));
+    makeChart('loc-f', barCfg(FCS, [{ label:'Orders', data: [42118, 31402, 24812, 18308, 11802], backgroundColor: INDIGO }]));
+  }
+});
+
+/* Outbound · Stock Transfers tertiary */
+PAGES['outbound.stock-transfers.stock-transfers'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Stock Transfers</h2><div class="desc">Transfers per status and target warehouse.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Created','4,218')}${fullKpi('Delivered','4,062')}${fullKpi('Completed','3,981')}${fullKpi('Cancelled','138')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ost-st','Per status','last 30 days','h-280')}
+        ${chartCard('ost-tgt','Per target warehouse','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Transfer list',
+        [{k:'tid',label:'Transfer ID'},{k:'src',label:'Source FC'},{k:'tgt',label:'Target FC'},{k:'st',label:'Status'},{k:'cr',label:'Created at'},{k:'cm',label:'Completed at'},{k:'items',label:'Items',num:true}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){const st=pick(['CREATED','DELIVERED','COMPLETED','CANCELLED']);const cls=st==='COMPLETED'?'ok':st==='CANCELLED'?'bad':st==='DELIVERED'?'brand':'warn';o.push({tid:'ST-'+(21000+i),src:pick(FCS),tgt:pick(FCS),st:`<span class="pill ${cls}">${st}</span>`,cr:'05.05.2026 '+String(8+rand(0,5)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),cm:st==='COMPLETED'?'05.05.2026 '+String(13+rand(0,5)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'):'—',items:fmt(rand(20,400))});} return o;})(), {total: 4218})}
+    </div>
+  `,
+  init(){
+    makeChart('ost-st', doughnutCfg(['Created','Delivered','Completed','Cancelled'], [4218, 4062, 3981, 138], [BLUE, INDIGO, OK, BAD]));
+    makeChart('ost-tgt', barCfg(FCS, [{ label:'Transfers', data: [918, 812, 742, 668, 422], backgroundColor: BLUE }]));
+  }
+});
+PAGES['outbound.stock-transfers.stock-transfer-items'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Stock Transfer Items</h2><div class="desc">Item-level view of all transfers.</div></div>
+    <div class="section">
+      ${tableCard('Items in transfers',
+        [{k:'tid',label:'Transfer'},{k:'sku',label:'SKU'},{k:'src',label:'Source FC'},{k:'tgt',label:'Target FC'},{k:'qty',label:'Quantity',num:true},{k:'st',label:'Status'}],
+        (()=>{const o=[]; for(let i=0;i<14;i++){const st=pick(['CREATED','DELIVERED','COMPLETED']);o.push({tid:'ST-'+(20800+i),sku:pick(SKUS),src:pick(FCS),tgt:pick(FCS),qty:fmt(rand(20,600)),st:`<span class="pill ${st==='COMPLETED'?'ok':'brand'}">${st}</span>`});} return o;})(), {total: 18402})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['outbound.stock-transfers.replenishment-speed'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Replenishment Speed</h2><div class="desc">Transfer SLA performance.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('SLA met','94.1','%')}${fullKpi('Avg create→complete','1d 6h')}${fullKpi('On time','3,968')}${fullKpi('Delayed','250')}
+      </div>
+    </div>
+    <div class="section">
+      ${chartCard('rep-trend','Replenishment SLA trend','last 30 days','h-280')}
+    </div>
+    <div class="section">
+      ${tableCard('Transfers with SLA',
+        [{k:'tid',label:'Transfer'},{k:'src',label:'Source'},{k:'tgt',label:'Target'},{k:'cr',label:'Created'},{k:'cm',label:'Completed'},{k:'dur',label:'Duration',num:true},{k:'sla',label:'SLA'}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){const ok=Math.random()>0.1;o.push({tid:'ST-'+(20900+i),src:pick(FCS),tgt:pick(FCS),cr:'04.05.2026 '+String(rand(8,16)).padStart(2,'0')+':12',cm:'05.05.2026 '+String(rand(8,16)).padStart(2,'0')+':40',dur:rand(8,40)+'h',sla:ok?'<span class="pill ok">met</span>':'<span class="pill bad">missed</span>'});} return o;})(), {total: 4218})}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('rep-trend', lineCfg(dl, [{ label:'SLA met %', data: trendSeries(30, 94, 1.4), borderColor: OK, backgroundColor: 'rgba(22,163,74,0.16)', fill:true }]));
+  }
+});
+
+/* Outbound · Complaints tertiary */
+PAGES['outbound.complaints.order-delays'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Complaints · Order Delays</h2><div class="desc">Where delays originate.</div></div>
+    <div class="section">
+      <div class="grid grid-4">${fullKpi('FC delay','2.6','%')}${fullKpi('Transport delay','4.1','%')}${fullKpi('Combined delay','6.4','%')}${fullKpi('Avg delay','58','min')}</div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('odel-fc','Delay by FC','last 30 days','h-280')}
+        ${chartCard('odel-co','Delay by country','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Delayed orders detail',
+        [{k:'oid',label:'Order'},{k:'fc',label:'FC'},{k:'co',label:'Country'},{k:'ch',label:'Channel'},{k:'cr',label:'Created'},{k:'dp',label:'Dispatched'},{k:'type',label:'Delay type'},{k:'min',label:'Delay',num:true}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){o.push({oid:'VG-'+(305000+i),fc:pick(FCS),co:pick(COUNTRIES),ch:pick(CHANNELS),cr:'05.05.2026 '+String(rand(8,17)).padStart(2,'0')+':24',dp:'05.05.2026 '+String(rand(15,21)).padStart(2,'0')+':14',type:pick(['FC','Transport','Combined']),min:rand(30,300)+' min'});} return o;})(), {total: 1842})}
+    </div>
+  `,
+  init(){
+    makeChart('odel-fc', barCfg(FCS, [{ label:'Delay %', data: [2.1, 2.4, 3.1, 2.0, 2.6], backgroundColor: WARN }]));
+    makeChart('odel-co', barCfg(COUNTRIES, [{ label:'Delay %', data: [3.6, 4.0, 4.8, 4.0, 4.4, 7.2, 7.8], backgroundColor: BAD }]));
+  }
+});
+PAGES['outbound.complaints.complaints'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Complaints</h2><div class="desc">Damage, incompleteness, bad quality — and per-PV detail.</div></div>
+    <div class="section">
+      <div class="grid grid-5">
+        ${fullKpi('Complaints','1,068')}${fullKpi('Damage','412')}${fullKpi('Incompleteness','388')}${fullKpi('Bad Quality','268')}${fullKpi('Rate','0.83','%')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ocmp-fc','By FC','last 30 days','h-280')}
+        ${chartCard('ocmp-co','By country','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${tableCard('Most complained items',
+          [{k:'sku',label:'SKU'},{k:'cnt',label:'Complaints',num:true},{k:'rate',label:'Rate %',num:true}],
+          SKUS.slice(0,8).map(s=>({sku:s,cnt:fmt(rand(40,280)),rate:(0.6+Math.random()*2).toFixed(2)})), {total: 412})}
+        ${tableCard('Complaint detail per PV',
+          [{k:'oid',label:'Order'},{k:'pv',label:'PV'},{k:'sku',label:'SKU'},{k:'type',label:'Type'},{k:'co',label:'Country'},{k:'fc',label:'FC'}],
+          (()=>{const o=[]; for(let i=0;i<10;i++){o.push({oid:'VG-'+(304000+i),pv:'PV-'+(89000+i),sku:pick(SKUS),type:pick(['Damage','Incompleteness','Bad Quality']),co:pick(COUNTRIES),fc:pick(FCS)});} return o;})(), {total: 1068})}
+      </div>
+    </div>
+  `,
+  init(){
+    makeChart('ocmp-fc', barCfg(FCS, [{ label:'Complaints', data: [342, 268, 218, 158, 82], backgroundColor: BLUE }]));
+    makeChart('ocmp-co', barCfg(COUNTRIES, [{ label:'Complaint rate %', data: [0.6,0.7,1.1,0.9,0.8,1.3,1.2], backgroundColor: WARN }]));
+  }
+});
+
+/* Outbound · Efficiency tertiary */
+PAGES['outbound.efficiency.efficiency'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Efficiency</h2><div class="desc">Total consumed hours, efficiency and idle time.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Consumed hours','6,218','h')}${fullKpi('Efficiency','102','items/h')}${fullKpi('Hours / user','164','h')}${fullKpi('Total idle time','312','h')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('oeff-trend','Efficiency trend','items/h · last 30 days','h-280')}
+        ${chartCard('oeff-idle','Idle time per user (top 12)','last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('oeff-trend', lineCfg(dl, [{ label:'Items / h', data: trendSeries(30, 102, 6), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+    makeChart('oeff-idle', barCfg(USERS.slice(0,12).map(u=>u[1].split(' ')[0]), [{ label:'Idle (h)', data: USERS.slice(0,12).map(()=>+(2+Math.random()*8).toFixed(1)), backgroundColor: WARN }]));
+  }
+});
+PAGES['outbound.efficiency.unmeasured'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Efficiency · Unmeasured</h2><div class="desc">Activities without item-based output.</div></div>
+    <div class="section">
+      ${tableCard('Unmeasured activities',
+        [{k:'act',label:'Activity'},{k:'hc',label:'Headcount',num:true},{k:'h60',label:'Hours · L60 min',num:true},{k:'h4',label:'Hours · L4 hours',num:true},{k:'ht',label:'Hours · today',num:true},{k:'pct',label:'% of total',num:true}],
+        [
+          {act:'Sector supervisor',hc:3,h60:'3.0 h',h4:'11.8 h',ht:'21.4 h',pct:'4.2%'},
+          {act:'Error handling',hc:2,h60:'1.6 h',h4:'6.2 h',ht:'12.8 h',pct:'2.5%'},
+          {act:'Tote handling',hc:4,h60:'3.8 h',h4:'14.6 h',ht:'26.4 h',pct:'5.1%'},
+          {act:'Cleaning',hc:2,h60:'1.2 h',h4:'4.4 h',ht:'9.6 h',pct:'1.9%'}
+        ], {total: 4})}
+    </div>
+    <div class="section">
+      ${tableCard('Unmeasured by user',
+        [{k:'uid',label:'User ID'},{k:'name',label:'User'},{k:'act',label:'Activity'},{k:'h',label:'Hours',num:true}],
+        (()=>{const o=[]; USERS.slice(0,10).forEach((u,i)=>{o.push({uid:u[0],name:u[1],act:pick(['Sector supervisor','Error handling','Tote handling','Cleaning']),h:(1+Math.random()*7).toFixed(1)+' h'});}); return o;})(), {total: 42})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['outbound.efficiency.idle-time'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Idle Time per User</h2><div class="desc">Comparison of clocked hours and spent time per user per day.</div></div>
+    <div class="section">
+      ${tableCard('Idle time per user',
+        [{k:'uid',label:'User'},{k:'name',label:'Name'},{k:'dept',label:'Department'},{k:'clock',label:'Clocked',num:true},{k:'spent',label:'Spent',num:true},{k:'idle',label:'Idle',num:true},{k:'pct',label:'Idle %',num:true}],
+        USERS.slice(0,16).map((u,i)=>({uid:u[0],name:u[1],dept:pick(['Picking','Packing','Expedition']),clock:'8h 30m',spent:(7+Math.random()*1).toFixed(1)+' h',idle:(0.5+Math.random()*1.6).toFixed(1)+' h',pct:(6+Math.random()*14).toFixed(1)})), {total: 42})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['outbound.efficiency.perf-activity'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Performance per Activity</h2><div class="desc">Activity-level outbound performance.</div></div>
+    <div class="section">
+      ${chartCard('pa-bar','Performance per activity','items/h · last 30 days','h-280')}
+    </div>
+    <div class="section">
+      ${tableCard('Per activity',
+        [{k:'act',label:'Activity'},{k:'spent',label:'Spent time',num:true},{k:'items',label:'Items',num:true},{k:'perf',label:'Items / h',num:true}],
+        [
+          {act:'Picking',spent:'2,418 h',items:'310,304',perf:'128'},
+          {act:'Packing',spent:'1,812 h',items:'123,216',perf:'68'},
+          {act:'Expedition',spent:'1,218 h',items:'96,222',perf:'79'}
+        ], {total: 3})}
+    </div>
+  `,
+  init(){
+    makeChart('pa-bar', barCfg(['Picking','Packing','Expedition'], [{ label:'Items / h', data: [128, 68, 79], backgroundColor: BLUE }]));
+  }
+});
+PAGES['outbound.efficiency.perf-user'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Performance per User</h2><div class="desc">Norm fulfillment per user.</div></div>
+    <div class="section">
+      ${tableCard('Per user',
+        [{k:'uid',label:'User'},{k:'name',label:'Name'},{k:'dept',label:'Department'},{k:'norm',label:'Norm fulfillment',num:true},{k:'items',label:'Items',num:true},{k:'perf',label:'Items / h',num:true}],
+        USERS.slice(0,18).map((u,i)=>({uid:u[0],name:u[1],dept:pick(['Picking','Packing','Expedition']),norm:(82+Math.random()*30).toFixed(0)+'%',items:fmt(rand(900,5400)),perf:rand(58,148)})), {total: 42})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['outbound.efficiency.perf-user-activity'] = () => ({
+  html: `
+    <div class="page-head"><h2>Outbound · Performance per User per Activity</h2><div class="desc">Cross-tab of users and outbound activities.</div></div>
+    <div class="section">
+      ${tableCard('Per user per activity',
+        [{k:'uid',label:'User'},{k:'name',label:'Name'},{k:'act',label:'Activity'},{k:'spent',label:'Spent time',num:true},{k:'items',label:'Items',num:true},{k:'perf',label:'Items / h',num:true},{k:'norm',label:'Norm %',num:true}],
+        (()=>{const o=[]; USERS.slice(0,15).forEach(u=>{['Picking','Packing','Expedition'].forEach(a=>{ if (Math.random()>0.5) o.push({uid:u[0],name:u[1],act:a,spent:(2+Math.random()*5).toFixed(1)+' h',items:fmt(rand(80,800)),perf:rand(55,150),norm:(80+Math.random()*32).toFixed(0)});});}); return o;})(), {total: 218})}
+    </div>
+  `,
+  init(){}
+});
+
+/* ---------- INBOUND ---------- */
+PAGES['inbound.overview'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound · Overview</h2><div class="desc">Summary across all inbound reports.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Inbound count','1,218')}${fullKpi('Received SKUs','24,108')}${fullKpi('Received Items','312,402')}${fullKpi('Avg delivery → stocked','3h 04m')}
+      </div>
+      <div class="grid grid-4" style="margin-top:12px;">
+        ${fullKpi('OOS count','142')}${fullKpi('PV Availability','96.8','%')}${fullKpi('Claims','62')}${fullKpi('Efficiency','47','items/h')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ib-ov-trend','Inbound trend','last 30 days','h-280')}
+        ${chartCard('ib-ov-speed','Inbound speed trend','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ib-ov-oos','OOS trend','last 30 days','h-280')}
+        ${chartCard('ib-ov-eff','Efficiency trend','last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('ib-ov-trend', lineCfg(dl, [{ label:'Inbounds', data: trendSeries(30, 40, 8), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+    makeChart('ib-ov-speed', lineCfg(dl, [{ label:'Delivery → stocked (h)', data: trendSeries(30, 3, 0.6), borderColor: INDIGO }]));
+    makeChart('ib-ov-oos', lineCfg(dl, [{ label:'OOS PVs', data: trendSeries(30, 142, 26), borderColor: BAD, backgroundColor: 'rgba(220,38,38,0.16)', fill:true }]));
+    makeChart('ib-ov-eff', lineCfg(dl, [{ label:'Items / h', data: trendSeries(30, 47, 5), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+  }
+});
+
+/* Inbound · Inbound & Receiving */
+PAGES['inbound.inbound-receiving.overview'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound &amp; Receiving · Overview</h2><div class="desc">Receiving activity at a glance.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Inbound count','1,218')}${fullKpi('Received SKUs','24,108')}${fullKpi('Received Items','312,402')}${fullKpi('Avg delivery → stocked','3h 04m')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('ibr-ov-cnt','Inbound count trend','last 30 days','h-280')}
+        ${chartCard('ibr-ov-fc','Items received per FC','last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('ibr-ov-cnt', lineCfg(dl, [{ label:'Inbounds', data: trendSeries(30, 40, 8), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+    makeChart('ibr-ov-fc', barCfg(FCS, [{ label:'Items', data: [108218, 84412, 62812, 38202, 18402], backgroundColor: INDIGO }]));
+  }
+});
+PAGES['inbound.inbound-receiving.inbound-speed'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound Speed</h2><div class="desc">Overview by day — counts and timing.</div></div>
+    <div class="section">
+      ${chartCard('isp-day','Inbounds by day','last 30 days','h-280')}
+    </div>
+    <div class="section">
+      ${tableCard('Overview by day',
+        [{k:'d',label:'Day'},{k:'cnt',label:'Inbounds',num:true},{k:'skus',label:'SKUs',num:true},{k:'items',label:'Items',num:true},{k:'avg',label:'Avg delivery → stocked',num:true}],
+        (()=>{const dl=dayLabels(14);return dl.map(d=>({d,cnt:rand(28,58),skus:fmt(rand(800,1800)),items:fmt(rand(8000,22000)),avg:(2.4+Math.random()*1.5).toFixed(1)+'h'}));})(), {total: 30})}
+    </div>
+  `,
+  init(){
+    makeChart('isp-day', lineCfg(dayLabels(30), [{ label:'Inbounds', data: trendSeries(30, 40, 7), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+  }
+});
+PAGES['inbound.inbound-receiving.goods-receiving'] = () => ({
+  html: `
+    <div class="page-head"><h2>Goods Receiving Frequency</h2><div class="desc">By supplier, day and warehouse.</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('grf-sup','By supplier','last 30 days','h-280')}
+        ${chartCard('grf-wh','By warehouse','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Receiving frequency',
+        [{k:'sup',label:'Supplier'},{k:'wh',label:'Warehouse'},{k:'inb',label:'Inbounds',num:true},{k:'avg',label:'Avg per day',num:true}],
+        SUPPLIERS.map(s => ({sup:s, wh:pick(FCS), inb:fmt(rand(60,260)), avg:(2+Math.random()*4).toFixed(1)})), {total: 14})}
+    </div>
+  `,
+  init(){
+    makeChart('grf-sup', barCfg(SUPPLIERS, [{ label:'Inbounds', data: [218, 184, 162, 142, 118, 96], backgroundColor: BLUE }]));
+    makeChart('grf-wh', barCfg(FCS, [{ label:'Inbounds', data: [418, 312, 218, 158, 112], backgroundColor: INDIGO }]));
+  }
+});
+PAGES['inbound.inbound-receiving.pv-availability'] = () => ({
+  html: `
+    <div class="page-head"><h2>PV Availability</h2><div class="desc">Availability of PVs across warehouses.</div></div>
+    <div class="section">
+      <div class="grid grid-4">${fullKpi('Total Availability','96.8','%')}${fullKpi('Available PVs','11,418')}${fullKpi('Unavailable PVs','376')}${fullKpi('FC with lowest','FC Ostrava')}</div>
+    </div>
+    <div class="section">
+      ${chartCard('pva-fc','Availability by FC','%, last 30 days','h-280')}
+    </div>
+    <div class="section">
+      ${tableCard('Unavailable PVs',
+        [{k:'pv',label:'PV'},{k:'sku',label:'SKU'},{k:'fc',label:'FC'},{k:'days',label:'Days unavailable',num:true},{k:'pol',label:'Last restock'}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){o.push({pv:'PV-'+(80000+i),sku:pick(SKUS),fc:pick(FCS),days:rand(1,18),pol:'29.04.2026'});} return o;})(), {total: 376})}
+    </div>
+  `,
+  init(){
+    makeChart('pva-fc', barCfg(FCS, [{ label:'Availability %', data: [97.1, 96.8, 95.4, 96.0, 95.8], backgroundColor: BLUE }]));
+  }
+});
+PAGES['inbound.inbound-receiving.oos'] = () => ({
+  html: `
+    <div class="page-head"><h2>Out of Stock</h2><div class="desc">OOS exposure and SKU impact.</div></div>
+    <div class="section">
+      <div class="grid grid-4">${fullKpi('OOS PVs','142')}${fullKpi('Affected SKUs','98')}${fullKpi('Affected items','3,402')}${fullKpi('Worst FC','FC Ostrava')}</div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('oos-trend','OOS trend','last 30 days','h-280')}
+        ${chartCard('oos-fc','OOS by FC','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Affected SKUs',
+        [{k:'sku',label:'SKU'},{k:'pv',label:'PV'},{k:'fc',label:'FC'},{k:'days',label:'Days OOS',num:true},{k:'lost',label:'Lost items',num:true}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){o.push({sku:pick(SKUS),pv:'PV-'+(81000+i),fc:pick(FCS),days:rand(1,12),lost:fmt(rand(40,420))});} return o;})(), {total: 142})}
+    </div>
+  `,
+  init(){
+    makeChart('oos-trend', lineCfg(dayLabels(30), [{ label:'OOS PVs', data: trendSeries(30, 142, 28), borderColor: BAD, backgroundColor: 'rgba(220,38,38,0.16)', fill:true }]));
+    makeChart('oos-fc', barCfg(FCS, [{ label:'OOS PVs', data: [34, 28, 42, 22, 16], backgroundColor: BAD }]));
+  }
+});
+PAGES['inbound.inbound-receiving.expected-stock'] = () => ({
+  html: `
+    <div class="page-head"><h2>Expected Stock</h2><div class="desc">Past and future inbound planning.</div></div>
+    <div class="section">
+      ${chartCard('exp-plan','Past and future inbound','items expected vs received, ±14 days','h-280')}
+    </div>
+    <div class="section">
+      ${tableCard('Supplier overview · expected',
+        [{k:'sup',label:'Supplier'},{k:'pvs',label:'PVs',num:true},{k:'items',label:'Items',num:true},{k:'date',label:'Expected delivery'},{k:'st',label:'Status'}],
+        SUPPLIERS.map(s => ({sup:s, pvs:fmt(rand(10,80)), items:fmt(rand(800,4800)), date:'1'+rand(2,5)+'.05.2026', st: Math.random()>0.4?'<span class="pill brand">planned</span>':'<span class="pill ok">arrived</span>'})), {total: 88})}
+    </div>
+  `,
+  init(){
+    const labels = ['-14','-12','-10','-8','-6','-4','-2','0','+2','+4','+6','+8','+10','+12','+14'];
+    makeChart('exp-plan', barCfg(labels, [
+      { label:'Expected', data:[8200,7600,8800,9200,8400,9800,10200,11000,10800,11200,10400,9800,10600,11200,12000], backgroundColor: NEUTRAL },
+      { label:'Received', data:[8100,7400,8600,9000,8200,9600,10100,10800,null,null,null,null,null,null,null], backgroundColor: BLUE }
+    ]));
+  }
+});
+
+/* Inbound · Inventory & Stock Movements */
+PAGES['inbound.inventory-stock.physical-movements'] = () => ({
+  html: `
+    <div class="page-head"><h2>Physical Stock Movements</h2><div class="desc">All movements with source, warehouse, user and timestamp.</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('psm-type','By type','last 30 days','h-280')}
+        ${chartCard('psm-src','By source','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Movements',
+        [{k:'tid',label:'Movement ID'},{k:'type',label:'Type'},{k:'src',label:'Source'},{k:'wh',label:'Warehouse'},{k:'user',label:'User'},{k:'ts',label:'Timestamp'},{k:'qty',label:'Qty',num:true}],
+        (()=>{const o=[]; const T=['Putaway','Replenishment','Picking','Transfer','Stocktaking'];for(let i=0;i<12;i++){const u=pick(USERS);o.push({tid:'MOV-'+(78400+i),type:pick(T),src:pick(['Goods receiving','Transfer','Order pick']),wh:pick(FCS),user:u[1],ts:'06.05.2026 '+String(rand(8,17)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0'),qty:fmt(rand(10,420))});} return o;})(), {total: 18402})}
+    </div>
+  `,
+  init(){
+    makeChart('psm-type', doughnutCfg(['Putaway','Replenishment','Picking','Transfer','Stocktaking'], [18402, 9418, 32108, 4218, 1218], [BLUE, INDIGO, OK, WARN, NEUTRAL]));
+    makeChart('psm-src', barCfg(['Goods receiving','Transfer','Order pick','Adjustment'], [{ label:'Movements', data: [22418, 4218, 32108, 982], backgroundColor: BLUE }]));
+  }
+});
+PAGES['inbound.inventory-stock.lost-found'] = () => ({
+  html: `
+    <div class="page-head"><h2>Lost &amp; Found Report</h2><div class="desc">Corrections per warehouse and item.</div></div>
+    <div class="section">
+      <div class="grid grid-4">${fullKpi('Lost items','218')}${fullKpi('Found items','142')}${fullKpi('Net loss','76')}${fullKpi('Corrections','84')}</div>
+    </div>
+    <div class="section">
+      ${tableCard('Lost & Found detail',
+        [{k:'tid',label:'Record'},{k:'wh',label:'Warehouse'},{k:'sku',label:'SKU'},{k:'type',label:'Type'},{k:'qty',label:'Qty',num:true},{k:'ts',label:'Timestamp'}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){const t=pick(['Lost','Found','Correction']);o.push({tid:'LF-'+(20100+i),wh:pick(FCS),sku:pick(SKUS),type:`<span class="pill ${t==='Lost'?'bad':t==='Found'?'ok':'warn'}">${t}</span>`,qty:rand(1,28),ts:'06.05.2026 '+String(rand(8,17)).padStart(2,'0')+':'+String(rand(10,55)).padStart(2,'0')});} return o;})(), {total: 444})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['inbound.inventory-stock.claims'] = () => ({
+  html: `
+    <div class="page-head"><h2>Claims Report</h2><div class="desc">Quantity mismatches and damaged received goods.</div></div>
+    <div class="section">
+      <div class="grid grid-4">${fullKpi('Total claims','62')}${fullKpi('Qty mismatch','38')}${fullKpi('Damaged','24')}${fullKpi('Open','12')}</div>
+    </div>
+    <div class="section">
+      ${tableCard('Claims to suppliers',
+        [{k:'cid',label:'Claim ID'},{k:'sup',label:'Supplier'},{k:'po',label:'PO'},{k:'sku',label:'SKU'},{k:'type',label:'Type'},{k:'qty',label:'Qty',num:true},{k:'st',label:'Status'}],
+        (()=>{const o=[]; for(let i=0;i<10;i++){const t=pick(['Quantity','Damaged']);const st=pick(['Open','Investigating','Resolved']);o.push({cid:'CL-'+(420+i),sup:pick(SUPPLIERS),po:'PO-'+(7800+i),sku:pick(SKUS),type:`<span class="pill ${t==='Damaged'?'bad':'warn'}">${t}</span>`,qty:rand(2,80),st:`<span class="pill ${st==='Resolved'?'ok':'brand'}">${st}</span>`});} return o;})(), {total: 62})}
+    </div>
+  `,
+  init(){}
+});
+
+/* Inbound · Efficiency tertiary */
+function inboundEffPage(){
+  return {
+    html:`
+      <div class="page-head"><h2>Inbound · Efficiency</h2><div class="desc">Visually separated by Inbound · Putaway · Replenishment · Stocktaking.</div></div>
+      <div class="section">
+        <div class="section-title">Inbound</div>
+        <div class="grid grid-4">${fullKpi('Hours','228 h')}${fullKpi('Efficiency','39 items/h')}${fullKpi('Idle','15.2 h')}${fullKpi('Items','8,892')}</div>
+      </div>
+      <div class="section">
+        <div class="section-title">Putaway</div>
+        <div class="grid grid-4">${fullKpi('Hours','168 h')}${fullKpi('Efficiency','49 items/h')}${fullKpi('Idle','5.4 h')}${fullKpi('Items','8,232')}</div>
+      </div>
+      <div class="section">
+        <div class="section-title">Replenishment</div>
+        <div class="grid grid-4">${fullKpi('Hours','198 h')}${fullKpi('Efficiency','46 items/h')}${fullKpi('Idle','9.8 h')}${fullKpi('Items','9,108')}</div>
+      </div>
+      <div class="section">
+        <div class="section-title">Stocktaking</div>
+        <div class="grid grid-4">${fullKpi('Hours','82 h')}${fullKpi('Efficiency','114 items/h')}${fullKpi('Idle','1.2 h')}${fullKpi('Items','9,348')}</div>
+      </div>
+      <div class="section">${chartCard('ieff-trend','Efficiency trend per inbound activity','items/h · last 30 days','h-320')}</div>
+    `,
+    init(){
+      const dl = dayLabels(30);
+      makeChart('ieff-trend', lineCfg(dl, [
+        { label:'Inbound', data: trendSeries(30, 39, 4), borderColor: BLUE },
+        { label:'Putaway', data: trendSeries(30, 49, 4), borderColor: INDIGO },
+        { label:'Replenishment', data: trendSeries(30, 46, 4), borderColor: WARN },
+        { label:'Stocktaking', data: trendSeries(30, 114, 7), borderColor: OK }
+      ]));
+    }
+  };
+}
+PAGES['inbound.efficiency.efficiency'] = inboundEffPage;
+
+PAGES['inbound.efficiency.unmeasured'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound · Unmeasured</h2><div class="desc">Hours per unmeasured inbound activity.</div></div>
+    <div class="section">
+      ${tableCard('Unmeasured activities',
+        [{k:'act',label:'Activity'},{k:'hc',label:'Headcount',num:true},{k:'h60',label:'L60 min',num:true},{k:'h4',label:'L4 hours',num:true},{k:'ht',label:'Today',num:true},{k:'pct',label:'%',num:true}],
+        [
+          {act:'Sector supervisor',hc:2,h60:'2.0 h',h4:'7.4 h',ht:'14.6 h',pct:'5.2%'},
+          {act:'Error handling',hc:2,h60:'1.4 h',h4:'5.2 h',ht:'10.8 h',pct:'3.8%'},
+          {act:'Tote handling',hc:2,h60:'1.8 h',h4:'6.4 h',ht:'12.2 h',pct:'4.4%'},
+          {act:'Cleaning',hc:1,h60:'0.6 h',h4:'2.2 h',ht:'4.4 h',pct:'1.6%'}
+        ], {total: 4})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['inbound.efficiency.idle-time'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound · Idle Time per User</h2><div class="desc">Clocked vs spent time per user per day (inbound team).</div></div>
+    <div class="section">
+      ${tableCard('Idle per user',
+        [{k:'uid',label:'User'},{k:'name',label:'Name'},{k:'dept',label:'Department'},{k:'clock',label:'Clocked',num:true},{k:'spent',label:'Spent',num:true},{k:'idle',label:'Idle',num:true},{k:'pct',label:'Idle %',num:true}],
+        USERS.slice(14,24).map((u,i)=>({uid:u[0],name:u[1],dept:pick(['Inbound','Putaway','Replenishment','Stocktaking']),clock:'8h 30m',spent:(6.5+Math.random()*1.5).toFixed(1)+' h',idle:(0.6+Math.random()*1.8).toFixed(1)+' h',pct:(8+Math.random()*16).toFixed(1)})), {total: 18})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['inbound.efficiency.perf-activity'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound · Performance per Activity</h2><div class="desc">Visually separated by inbound activity.</div></div>
+    <div class="section">${chartCard('ipa','Performance per activity','items/h · last 30 days','h-280')}</div>
+    <div class="section">
+      ${tableCard('Per activity',
+        [{k:'act',label:'Activity'},{k:'spent',label:'Spent time',num:true},{k:'items',label:'Items',num:true},{k:'perf',label:'Items / h',num:true}],
+        [
+          {act:'Inbound',spent:'228 h',items:'8,892',perf:'39'},
+          {act:'Putaway',spent:'168 h',items:'8,232',perf:'49'},
+          {act:'Replenishment',spent:'198 h',items:'9,108',perf:'46'},
+          {act:'Stocktaking',spent:'82 h',items:'9,348',perf:'114'}
+        ], {total: 4})}
+    </div>
+  `,
+  init(){
+    makeChart('ipa', barCfg(['Inbound','Putaway','Replenishment','Stocktaking'], [{ label:'Items / h', data: [39, 49, 46, 114], backgroundColor: BLUE }]));
+  }
+});
+PAGES['inbound.efficiency.perf-user'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound · Performance per User</h2><div class="desc">Norm fulfillment per inbound user.</div></div>
+    <div class="section">
+      ${tableCard('Per user',
+        [{k:'uid',label:'User'},{k:'name',label:'Name'},{k:'dept',label:'Department'},{k:'norm',label:'Norm %',num:true},{k:'items',label:'Items',num:true},{k:'perf',label:'Items / h',num:true}],
+        USERS.slice(14,24).map(u=>({uid:u[0],name:u[1],dept:pick(['Inbound','Putaway','Replenishment','Stocktaking']),norm:(82+Math.random()*30).toFixed(0)+'%',items:fmt(rand(400,2200)),perf:rand(36,118)})), {total: 18})}
+    </div>
+  `,
+  init(){}
+});
+PAGES['inbound.efficiency.perf-user-activity'] = () => ({
+  html: `
+    <div class="page-head"><h2>Inbound · Performance per User per Activity</h2><div class="desc">Cross-tab of inbound users and activities.</div></div>
+    <div class="section">
+      ${tableCard('Per user per activity',
+        [{k:'uid',label:'User'},{k:'name',label:'Name'},{k:'act',label:'Activity'},{k:'spent',label:'Spent',num:true},{k:'items',label:'Items',num:true},{k:'perf',label:'Items / h',num:true},{k:'norm',label:'Norm %',num:true}],
+        (()=>{const o=[]; USERS.slice(14,24).forEach(u=>{['Inbound','Putaway','Replenishment','Stocktaking'].forEach(a=>{ if(Math.random()>0.5) o.push({uid:u[0],name:u[1],act:a,spent:(1+Math.random()*4).toFixed(1)+' h',items:fmt(rand(40,500)),perf:rand(34,120),norm:(80+Math.random()*30).toFixed(0)});});}); return o;})(), {total: 48})}
+    </div>
+  `,
+  init(){}
+});
+
+/* Inbound · Stock Management */
+function smPage(title, descr, cardKpis, tblTitle, cols, rows, total){
+  return {
+    html: `
+      <div class="page-head"><h2>${title}</h2><div class="desc">${descr}</div></div>
+      <div class="section"><div class="grid grid-4">${cardKpis.map(k=>fullKpi(k[0],k[1])).join('')}</div></div>
+      <div class="section">${tableCard(tblTitle, cols, rows, {total: total})}</div>
+    `,
+    init(){}
+  };
+}
+PAGES['inbound.stock-management.pv-overview'] = () => smPage(
+  'Stock Management · PV Overview', 'Searchable PV-level stock view.',
+  [['Total PVs','12,402'],['Available','11,418'],['OOS','142'],['Low stock','198']],
+  'PVs',
+  [{k:'pv',label:'PV'},{k:'sku',label:'SKU'},{k:'fc',label:'FC'},{k:'qty',label:'Stock',num:true},{k:'st',label:'Status'}],
+  (()=>{const o=[]; for(let i=0;i<14;i++){const q=rand(0,420);o.push({pv:'PV-'+(80000+i),sku:pick(SKUS),fc:pick(FCS),qty:fmt(q),st:q===0?'<span class="pill bad">OOS</span>':q<30?'<span class="pill warn">Low</span>':'<span class="pill ok">OK</span>'});} return o;})(),
+  12402
+);
+PAGES['inbound.stock-management.item-variants'] = () => smPage(
+  'Stock Management · Item Variants Overview', 'Item variant level stock.',
+  [['Variants','4,218'],['Active','3,982'],['Discontinued','236'],['Total items','522,402']],
+  'Item Variants',
+  [{k:'iv',label:'Variant ID'},{k:'name',label:'Name'},{k:'fc',label:'FC'},{k:'qty',label:'Stock',num:true},{k:'st',label:'Status'}],
+  (()=>{const o=[]; for(let i=0;i<12;i++){o.push({iv:'IV-'+(10240+i),name:pick(SKUS),fc:pick(FCS),qty:fmt(rand(0,2400)),st:'<span class="pill ok">Active</span>'});} return o;})(),
+  4218
+);
+PAGES['inbound.stock-management.item-components'] = () => smPage(
+  'Stock Management · Item Components Overview', 'Components view.',
+  [['Components','1,842'],['In stock','1,604'],['OOS','38'],['Suppliers','62']],
+  'Components',
+  [{k:'cid',label:'Component'},{k:'name',label:'Name'},{k:'sup',label:'Supplier'},{k:'qty',label:'Stock',num:true},{k:'st',label:'Status'}],
+  (()=>{const o=[]; for(let i=0;i<12;i++){o.push({cid:'CMP-'+(3010+i),name:'Component '+(i+1),sup:pick(SUPPLIERS),qty:fmt(rand(0,1800)),st:'<span class="pill brand">stocked</span>'});} return o;})(),
+  1842
+);
+PAGES['inbound.stock-management.wh-positions'] = () => smPage(
+  'Stock Management · WH Positions Overview', 'Warehouse position usage.',
+  [['Positions','38,402'],['Occupied','32,118'],['Empty','6,284'],['Utilization','83.6%']],
+  'WH Positions',
+  [{k:'pos',label:'Position'},{k:'fc',label:'FC'},{k:'zone',label:'Zone'},{k:'sku',label:'SKU'},{k:'qty',label:'Qty',num:true},{k:'st',label:'Status'}],
+  (()=>{const o=[]; for(let i=0;i<14;i++){o.push({pos:'A-'+rand(1,38)+'-'+rand(1,8)+'-'+rand(1,12),fc:pick(FCS),zone:pick(['A','B','C','D']),sku:pick(SKUS),qty:fmt(rand(0,240)),st:Math.random()>0.85?'<span class="pill warn">empty</span>':'<span class="pill ok">occupied</span>'});} return o;})(),
+  38402
+);
+PAGES['inbound.stock-management.sku-stock'] = () => smPage(
+  'Stock Management · SKU in Stock', 'Per-SKU on-hand inventory.',
+  [['SKUs','4,218'],['Items in stock','522,402'],['OOS SKUs','62'],['Low-stock SKUs','118']],
+  'SKU in Stock',
+  [{k:'sku',label:'SKU'},{k:'fc',label:'FC'},{k:'qty',label:'On hand',num:true},{k:'res',label:'Reserved',num:true},{k:'av',label:'Available',num:true},{k:'st',label:'Status'}],
+  (()=>{const o=[]; for(let i=0;i<14;i++){const q=rand(0,2400);const r=rand(0,Math.floor(q*0.4));o.push({sku:pick(SKUS),fc:pick(FCS),qty:fmt(q),res:fmt(r),av:fmt(q-r),st:q===0?'<span class="pill bad">OOS</span>':'<span class="pill ok">OK</span>'});} return o;})(),
+  4218
+);
+
+/* ---------- LAST MILE ---------- */
+PAGES['last-mile.overview'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · Overview</h2><div class="desc">Carrier performance, delivery speed and cost.</div></div>
+    <div class="section">
+      <div class="grid grid-4">
+        ${fullKpi('Delivered orders','121,902')}${fullKpi('Avg delivery hours','42.4','h')}${fullKpi('Transport delay','4.1','%')}${fullKpi('Delivery success','98.2','%')}
+      </div>
+      <div class="grid grid-3" style="margin-top:12px;">
+        ${fullKpi('Last Mile Cost','€ 248,418')}
+        ${fullKpi('Cost per order','€ 2.04')}
+        ${fullKpi('Best carrier','DPD')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('lm-ov-speed','Delivery speed trend','hours · last 30 days','h-280')}
+        ${chartCard('lm-ov-delay','Delay trend','% · last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('lm-ov-car','Carrier performance','% delivered on time · last 30 days','h-280')}
+        ${chartCard('lm-ov-cost','Cost trend','€ · last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('lm-ov-speed', lineCfg(dl, [{ label:'Hours', data: trendSeries(30, 42, 3), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+    makeChart('lm-ov-delay', lineCfg(dl, [{ label:'Transport delay %', data: trendSeries(30, 4.2, 0.8), borderColor: BAD }]));
+    makeChart('lm-ov-car', barCfg(CARRIERS, [{ label:'On-time %', data: [96.8, 95.2, 96.4, 91.5, 91.9], backgroundColor: BLUE }]));
+    makeChart('lm-ov-cost', lineCfg(dl, [{ label:'Cost (€)', data: trendSeries(30, 8200, 600), borderColor: INDIGO, backgroundColor: INDIGO_SOFT, fill:true }]));
+  }
+});
+PAGES['last-mile.avg-delivery-hours'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · AVG Delivery Hours by Country</h2><div class="desc">Order creation → delivery.</div></div>
+    <div class="section"><div class="grid grid-4">${fullKpi('Overall avg','42.4','h')}${fullKpi('Fastest country','CZ')}${fullKpi('Slowest country','RO')}${fullKpi('% within 48h','86','%')}</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('adh-day','AVG hours per day','last 30 days','h-280')}
+        ${chartCard('adh-co','AVG hours per market','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Detail',
+        [{k:'co',label:'Country'},{k:'orders',label:'Orders',num:true},{k:'avg',label:'AVG hours',num:true},{k:'p50',label:'p50',num:true},{k:'p90',label:'p90',num:true}],
+        COUNTRIES.map(c=>({co:c,orders:fmt(rand(8000,32000)),avg:(28+Math.random()*44).toFixed(1),p50:(28+Math.random()*30).toFixed(1),p90:(60+Math.random()*40).toFixed(1)})), {total: 7})}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('adh-day', lineCfg(dl, [{ label:'Avg hours', data: trendSeries(30, 42, 3), borderColor: BLUE, backgroundColor: BLUE_SOFT, fill:true }]));
+    makeChart('adh-co', barCfg(COUNTRIES, [{ label:'Hours', data: [32, 36, 48, 44, 46, 58, 64], backgroundColor: BLUE }]));
+  }
+});
+PAGES['last-mile.order-delays'] = () => PAGES['outbound.complaints.order-delays']();
+PAGES['last-mile.last-mile-cost'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · Cost</h2><div class="desc">Transport cost by market and day.</div></div>
+    <div class="section"><div class="grid grid-4">${fullKpi('Total cost','€ 248,418')}${fullKpi('Cost / order','€ 2.04')}${fullKpi('Most expensive market','CH')}${fullKpi('Cheapest market','CZ')}</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('lmc-day','Cost per day','last 30 days','h-280')}
+        ${chartCard('lmc-co','Cost per market','last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Orders with delivery cost',
+        [{k:'oid',label:'Order'},{k:'co',label:'Country'},{k:'car',label:'Carrier'},{k:'w',label:'Weight (kg)',num:true},{k:'cost',label:'Cost (€)',num:true}],
+        (()=>{const o=[]; for(let i=0;i<14;i++){o.push({oid:'VG-'+(304000+i),co:pick(COUNTRIES),car:pick(CARRIERS),w:(0.3+Math.random()*8).toFixed(2),cost:(1.4+Math.random()*7).toFixed(2)});} return o;})(), {total: 121902})}
+    </div>
+  `,
+  init(){
+    const dl = dayLabels(30);
+    makeChart('lmc-day', lineCfg(dl, [{ label:'Cost (€)', data: trendSeries(30, 8200, 600), borderColor: INDIGO, backgroundColor: INDIGO_SOFT, fill:true }]));
+    makeChart('lmc-co', barCfg(COUNTRIES, [{ label:'€', data: [62418, 18412, 42818, 22418, 18402, 28418, 32818], backgroundColor: INDIGO }]));
+  }
+});
+PAGES['last-mile.transportation'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · Transportation</h2><div class="desc">Carrier-level performance.</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('trp-speed','Delivery speed per carrier','hours · last 30 days','h-280')}
+        ${chartCard('trp-del','Delay per carrier','% · last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Performance by carrier × country',
+        [{k:'car',label:'Carrier'},{k:'co',label:'Country'},{k:'orders',label:'Orders',num:true},{k:'avg',label:'Avg hours',num:true},{k:'delay',label:'Delay %',num:true},{k:'succ',label:'Success %',num:true}],
+        (()=>{const o=[]; CARRIERS.forEach(c=>COUNTRIES.slice(0,3).forEach(co=>{o.push({car:c,co:co,orders:fmt(rand(800,12000)),avg:(28+Math.random()*40).toFixed(1),delay:(2+Math.random()*8).toFixed(1),succ:(94+Math.random()*5).toFixed(1)});})); return o;})(), {total: 35})}
+    </div>
+  `,
+  init(){
+    makeChart('trp-speed', barCfg(CARRIERS, [{ label:'Avg hours', data: [38, 44, 42, 48, 46], backgroundColor: BLUE }]));
+    makeChart('trp-del', barCfg(CARRIERS, [{ label:'Delay %', data: [3.2, 4.8, 3.6, 8.5, 8.1], backgroundColor: BAD }]));
+  }
+});
+PAGES['last-mile.packet-weight'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · Packet Weight</h2><div class="desc">Weight distribution across carriers, countries and channels.</div></div>
+    <div class="section"><div class="grid grid-4">${fullKpi('Avg weight','2.18','kg')}${fullKpi('Median','1.42','kg')}${fullKpi('Heaviest channel','B2B')}${fullKpi('Lightest channel','D2C PP')}</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('pw-dist','Weight distribution','last 30 days','h-280')}
+        ${chartCard('pw-car','Avg weight by carrier','kg, last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('pw-co','Avg weight by country','kg, last 30 days','h-280')}
+        ${chartCard('pw-ch','Avg weight by channel','kg, last 30 days','h-280')}
+      </div>
+    </div>
+  `,
+  init(){
+    makeChart('pw-dist', barCfg(['<1','1-2','2-3','3-5','5-8','>8'], [{ label:'Packets', data: [18402, 32118, 22418, 14218, 8418, 3402], backgroundColor: BLUE }]));
+    makeChart('pw-car', barCfg(CARRIERS, [{ label:'Avg kg', data: [1.8, 2.1, 2.4, 2.8, 1.6], backgroundColor: INDIGO }]));
+    makeChart('pw-co', barCfg(COUNTRIES, [{ label:'Avg kg', data: [1.9, 2.1, 2.6, 2.2, 2.4, 2.3, 2.2], backgroundColor: BLUE }]));
+    makeChart('pw-ch', barCfg(['D2C HD','D2C PP','B2B HD','B2B PP'], [{ label:'Avg kg', data: [1.8, 0.9, 4.2, 3.4], backgroundColor: WARN }]));
+  }
+});
+PAGES['last-mile.deliveries'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · Deliveries</h2><div class="desc">Delivered orders, trend and success rate.</div></div>
+    <div class="section"><div class="grid grid-4">${fullKpi('Delivered orders','121,902')}${fullKpi('Success rate','98.2','%')}${fullKpi('Avg attempts','1.08')}${fullKpi('Returns','2,184')}</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('dlv-trend','Delivered trend','last 30 days','h-280')}
+        ${chartCard('dlv-succ','Success per carrier','%, last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Deliveries detail',
+        [{k:'oid',label:'Order'},{k:'co',label:'Country'},{k:'car',label:'Carrier'},{k:'cr',label:'Created'},{k:'dl',label:'Delivered'},{k:'st',label:'Result'}],
+        (()=>{const o=[]; for(let i=0;i<12;i++){o.push({oid:'VG-'+(304000+i),co:pick(COUNTRIES),car:pick(CARRIERS),cr:'04.05.2026',dl:'06.05.2026',st:Math.random()>0.04?'<span class="pill ok">Delivered</span>':'<span class="pill bad">Returned</span>'});} return o;})(), {total: 121902})}
+    </div>
+  `,
+  init(){
+    makeChart('dlv-trend', lineCfg(dayLabels(30), [{ label:'Delivered', data: trendSeries(30, 4060, 420), borderColor: OK, backgroundColor: 'rgba(22,163,74,0.16)', fill:true }]));
+    makeChart('dlv-succ', barCfg(CARRIERS, [{ label:'Success %', data: [98.6, 97.8, 98.4, 96.4, 96.8], backgroundColor: BLUE }]));
+  }
+});
+PAGES['last-mile.carriers'] = () => ({
+  html: `
+    <div class="page-head"><h2>Last Mile · Carriers</h2><div class="desc">Carrier overview — volume, delay, cost, speed.</div></div>
+    <div class="section">
+      <div class="grid grid-2">
+        ${chartCard('car-vol','Volume per carrier','orders · last 30 days','h-280')}
+        ${chartCard('car-cost','Cost per carrier','€ · last 30 days','h-280')}
+      </div>
+    </div>
+    <div class="section">
+      ${tableCard('Carrier overview',
+        [{k:'car',label:'Carrier'},{k:'orders',label:'Orders',num:true},{k:'delay',label:'Delay %',num:true},{k:'cost',label:'Cost (€)',num:true},{k:'speed',label:'Avg speed (h)',num:true},{k:'succ',label:'Success %',num:true}],
+        [
+          {car:'DPD',orders:fmt(48218),delay:'3.2',cost:fmt(98418),speed:'38',succ:'98.6'},
+          {car:'GLS',orders:fmt(28412),delay:'4.8',cost:fmt(62418),speed:'44',succ:'97.8'},
+          {car:'DHL',orders:fmt(22118),delay:'3.6',cost:fmt(48218),speed:'42',succ:'98.4'},
+          {car:'PPL',orders:fmt(14418),delay:'8.5',cost:fmt(28418),speed:'48',succ:'96.4'},
+          {car:'Zásilkovna',orders:fmt(8418),delay:'8.1',cost:fmt(10818),speed:'46',succ:'96.8'}
+        ], {total: 5})}
+    </div>
+  `,
+  init(){
+    makeChart('car-vol', barCfg(CARRIERS, [{ label:'Orders', data: [48218, 28412, 22118, 14418, 8418], backgroundColor: BLUE }]));
+    makeChart('car-cost', barCfg(CARRIERS, [{ label:'€', data: [98418, 62418, 48218, 28418, 10818], backgroundColor: INDIGO }]));
+  }
+});
+
+/* ==================================================================
+   ROUTER
+================================================================== */
+function renderPrimaryTabs(){
+  const el = document.getElementById('primary-tabs');
+  el.innerHTML = TABS.map(t => `<button class="tab ${t.id===STATE.primary?'active':''}" data-pri="${t.id}">${t.label}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    STATE.primary = b.dataset.pri;
+    STATE.secondary = TABS.find(t=>t.id===STATE.primary).sub[0].id;
+    const sub0 = TABS.find(t=>t.id===STATE.primary).sub[0];
+    STATE.tertiary = (sub0.tert||[])[0] ? sub0.tert[0].id : null;
+    renderAll();
+  }));
+}
+
+function renderSecondaryTabs(){
+  const el = document.getElementById('secondary-tabs');
+  const subs = TABS.find(t=>t.id===STATE.primary).sub;
+  el.innerHTML = subs.map(s => `<button class="tab ${s.id===STATE.secondary?'active':''}" data-sec="${s.id}">${s.label}</button>`).join('');
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    STATE.secondary = b.dataset.sec;
+    const sub = subs.find(s=>s.id===STATE.secondary);
+    STATE.tertiary = (sub.tert||[])[0] ? sub.tert[0].id : null;
+    renderAll();
+  }));
+}
+
+function renderTertiaryTabs(){
+  const el = document.getElementById('tertiary-tabs');
+  const subs = TABS.find(t=>t.id===STATE.primary).sub;
+  const sub = subs.find(s=>s.id===STATE.secondary);
+  if (sub.tert && sub.tert.length){
+    el.classList.remove('hidden');
+    el.innerHTML = sub.tert.map(t => `<button class="tab ${t.id===STATE.tertiary?'active':''}" data-ter="${t.id}">${t.label}</button>`).join('');
+    el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      STATE.tertiary = b.dataset.ter;
+      renderAll();
+    }));
+  } else {
+    el.classList.add('hidden');
+    el.innerHTML = '';
+  }
+}
+
+function pageKey(){
+  return STATE.tertiary
+    ? `${STATE.primary}.${STATE.secondary}.${STATE.tertiary}`
+    : `${STATE.primary}.${STATE.secondary}`;
+}
+
+function renderContent(){
+  const main = document.getElementById('content');
+  // Destroy old charts so canvases free up
+  Object.keys(CHART_INSTANCES).forEach(k => { try { CHART_INSTANCES[k].destroy(); } catch(e){} delete CHART_INSTANCES[k]; });
+
+  const key = pageKey();
+  const pageFn = PAGES[key];
+  if (!pageFn){
+    main.innerHTML = `
+      <div class="page-head"><h2>${key}</h2><div class="desc">Report placeholder — content not yet specified.</div></div>
+      <div class="card"><div class="muted">This page is part of the BI dashboard prototype but has no specific spec yet. Choose another tab.</div></div>`;
+    return;
+  }
+  const built = pageFn();
+  main.innerHTML = built.html;
+  // wait next tick for canvas to attach
+  requestAnimationFrame(() => built.init && built.init());
+}
+
+function renderAll(){
+  renderPrimaryTabs();
+  renderSecondaryTabs();
+  renderTertiaryTabs();
+  renderContent();
+}
+
+renderAll();
+</script>
+</body>
+</html>
